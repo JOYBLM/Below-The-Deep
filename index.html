@@ -2133,7 +2133,7 @@ if(SPL.wrap)buildSplit();
 else if(SPL.role){try{R.setPixelRatio(1)}catch(e){}
  if(SPL.role==='host')setTimeout(()=>{MP.hostPending=true;if(!saves[SPL.slot]){saves[SPL.slot]={mode:SPL.mode,created:Date.now(),day:1,time:0,deepest:0,crafted:0,deaths:0};store()}start(SPL.slot)},1500);
  else{setTimeout(()=>{ST.master=0},50);const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:45%;text-align:center;color:#e4f6fb;font:18px sans-serif;z-index:60;pointer-events:none;text-shadow:0 0 6px #000';d.textContent='Player 2: waiting for player 1 to start the game...';document.body.append(d);setInterval(()=>{d.style.display=MP.joined?'none':'block';if(!MP.role&&!LD.on)mpJoin('SPLIT')},2500)}}
-const VERSION='Version 0.36.0, bumpy bushes and rocks';let SIM=170,LCULL=140,FARUW=0,lcT=0;
+const VERSION='Version 0.37.0, seagull flocks';let SIM=170,LCULL=140,FARUW=0,lcT=0;
 let OC=1200/260;
 function surfV(x,z){const x0=Math.floor(x/OC)*OC,z0=Math.floor(z/OC)*OC,fx=(x-x0)/OC,fz=(z-z0)/OC,a=wh(x0,z0,T),b=wh(x0+OC,z0,T),d=wh(x0,z0+OC,T),e=wh(x0+OC,z0+OC,T);return fx+fz<=1?a+(b-a)*fx+(d-a)*fz:e+(b-e)*(1-fz)+(d-e)*(1-fx)}
 function lootCull(dt){lcT-=dt;if(lcT>0)return;lcT=.4;const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;loot.forEach(l=>{if(l.taken)return;const p=l.m.position;l.m.visible=Math.abs(p.x-hx)<LCULL&&Math.abs(p.z-hz)<LCULL})}
@@ -2304,23 +2304,42 @@ addLoot('icecrystal',new THREE.Vector3(TEMPLE.x+1.5,TEMPLE.y+1.6,TEMPLE.z-9),und
  const go2=()=>{if(st)return;st=1;b.style.display='none';audio();t.textContent='Loading sounds...';const t0=performance.now(),iv=setInterval(()=>{const d=AUDL?AUDL.d:0,n=AUDL?AUDL.t:0;if(AUDL)t.textContent='Loading sounds '+d+' / '+n;if(!AUDL||AUDL.m||performance.now()-t0>8000){clearInterval(iv);o.style.opacity=0;setTimeout(()=>o.remove(),700)}},120)};
  b.onclick=go2;addEventListener('keydown',e=>{if(!st&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();go2()}},true)}
 /* ---------- Seagulls and birds ---------- */
-const BIRDS=(()=>{const wm=new THREE.MeshLambertMaterial({color:0xf2f4f6,emissive:0x1c2228}),gy=new THREE.MeshLambertMaterial({color:0x6c7680,emissive:0x101418}),br=new THREE.MeshLambertMaterial({color:0x7a5a3c,emissive:0x1a120a}),bm=new THREE.MeshLambertMaterial({color:0xe8a53a,emissive:0x2a1a04}),
- bodyG=new THREE.SphereGeometry(.2,7,5).scale(.9,.8,2.3),headG=new THREE.SphereGeometry(.11,6,5),beakG=new THREE.ConeGeometry(.035,.16,5).rotateX(PI/2),wingG=new THREE.BoxGeometry(.8,.025,.34).translate(.4,0,0),tipG=new THREE.BoxGeometry(.28,.027,.24).translate(.94,0,0);
+const BIRDS=(()=>{const wm=new THREE.MeshLambertMaterial({color:0xf2f4f6,emissive:0x1c2228}),gy=new THREE.MeshLambertMaterial({color:0x6c7680,emissive:0x101418}),br=new THREE.MeshLambertMaterial({color:0x7a5a3c,emissive:0x1a120a}),bm=new THREE.MeshLambertMaterial({color:0xe8a53a,emissive:0x2a1a04}),fm=new THREE.MeshLambertMaterial({color:0xcfd8dc,emissive:0x2a3236}),
+ bodyG=new THREE.SphereGeometry(.2,7,5).scale(.9,.8,2.3),headG=new THREE.SphereGeometry(.11,6,5),beakG=new THREE.ConeGeometry(.035,.16,5).rotateX(PI/2),wingG=new THREE.BoxGeometry(.8,.025,.34).translate(.4,0,0),tipG=new THREE.BoxGeometry(.28,.027,.24).translate(.94,0,0),fishG=new THREE.SphereGeometry(.1,6,4).scale(.6,.5,2.2),tailG=new THREE.ConeGeometry(.07,.16,4).rotateX(-PI/2);
  function mk(sc,body){const g=new THREE.Group(),n=new THREE.Group(),m=body||wm;const b=new THREE.Mesh(bodyG,m),h=new THREE.Mesh(headG,m),bk=new THREE.Mesh(beakG,bm);h.position.set(0,.06,.46);bk.position.set(0,.04,.62);n.add(b,h,bk);
   const wl=new THREE.Group(),wr=new THREE.Group();[wl,wr].forEach((w,i)=>{w.add(new THREE.Mesh(wingG,m),new THREE.Mesh(tipG,body?br:gy));w.position.set(0,.05,.05);if(i===0)w.scale.x=-1;n.add(w)});
-  g.add(n);g.scale.setScalar(sc);g.userData={n,wl,wr};g.visible=false;g.frustumCulled=false;return g}
- const fl=[];function add(cx,cz,k,sc,alt,R2,kind,col){for(let i=0;i<k;i++){const g=mk(sc,col);S.add(g);fl.push({g,cx,cz,r:R2*(.6+Math.random()*.8),a:Math.random()*6.28,dir:Math.random()<.5?-1:1,alt:alt*(.7+Math.random()*.6),sp:(kind==='gull'?7:5)*(.8+Math.random()*.4),ph:Math.random()*6,kind,boat:cx===null})}}
- add(null,null,5,.85,22,55,'gull');[[-170,-190],[60,420],[410,-330]].forEach(q=>{add(q[0],q[1],3,.85,18,45,'gull');add(q[0],q[1],3,.3,10,22,'bird',br)});
+  const fish=new THREE.Group();fish.add(new THREE.Mesh(fishG,fm));const tl=new THREE.Mesh(tailG,fm);tl.position.z=-.26;fish.add(tl);fish.position.set(0,-.04,.8);fish.visible=false;n.add(fish);
+  g.add(n);g.scale.setScalar(sc);g.userData={n,wl,wr,fish};g.visible=false;g.frustumCulled=false;return g}
+ const flap=(u,ph,a)=>{const w=Math.sin(ph)*a;u.wr.rotation.z=w;u.wl.rotation.z=-w};
+ const rings=[0,1,2].map(()=>{const r=new THREE.Mesh(new THREE.RingGeometry(.15,.45,20).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false}));r.visible=false;S.add(r);return{m:r,t:0}});
+ function splash(p){const r=rings.find(q=>q.t<=0)||rings[0];r.t=1.1;r.m.position.set(p.x,surfV(p.x,p.z)+.05,p.z);r.m.visible=true;snd('splash2',p.clone())}
+ /* songbirds on the islands */
+ const fl=[];function addBird(cx,cz,k,sc,alt,R2){for(let i=0;i<k;i++){const g=mk(sc,br);S.add(g);fl.push({g,cx,cz,r:R2*(.6+Math.random()*.8),a:Math.random()*6.28,dir:Math.random()<.5?-1:1,alt:alt*(.7+Math.random()*.6),sp:5*(.8+Math.random()*.4),ph:Math.random()*6})}}
+ /* seagull flocks: around the boat (sometimes circling right above it) and over the islands */
+ const FK=[];function addFlock(cx,cz,n,R2,alt,boat){const m=[];for(let i=0;i<n;i++){const g=mk(.85);S.add(g);m.push({g,ox:(Math.random()-.5)*10,oy:(Math.random()-.5)*3.5,oz:Math.random()*9,ph:Math.random()*6,st:0,u:0,tx:0,tz:0,p0:new THREE.Vector3(),fl:0,cried:0})}
+  FK.push({cx,cz,boat,r:R2,rt:R2,R0:R2,alt,at:alt,A0:alt,a:Math.random()*6.28,dir:Math.random()<.5?-1:1,sp:7,m,fishT:10+Math.random()*20,modeT:boat?25+Math.random()*30:1e9,circ:0})}
+ addFlock(null,null,6,55,22,true);[[-170,-190],[60,420],[410,-330]].forEach(q=>{addFlock(q[0],q[1],4+((Math.random()*2)|0),45,18,false);addBird(q[0],q[1],3,.3,10,22)});
  let call=6,chirp=4,mb=null,mt=5;
  function tick(dt,gm){const play=gm&&(scr==='play'||scr==='rescue'),on=play&&NU.value<.55&&!DZ.n&&PL.depth<=1.5,px=PL.x,pz=PL.z;
-  fl.forEach(f=>{const g=f.g,cx=f.boat?BT.x:f.cx,cz=f.boat?BT.z:f.cz,near=on&&Math.hypot(cx-px,cz-pz)<f.r+350;g.visible=near;if(!near)return;
-   f.a+=f.dir*f.sp/f.r*dt;f.ph+=dt*(f.kind==='gull'?5:16);const x=cx+Math.cos(f.a)*f.r,z=cz+Math.sin(f.a)*f.r,y=f.alt+Math.sin(f.a*2+f.ph*.05)*3;g.position.set(x,y,z);g.rotation.y=Math.atan2(-Math.sin(f.a)*f.dir,Math.cos(f.a)*f.dir);
-   const u=g.userData,fa=f.kind==='gull'?.15+.55*Math.max(0,Math.sin(T*.35+f.ph)):.8,w=Math.sin(f.ph)*fa;u.wr.rotation.z=w;u.wl.rotation.z=-w;u.n.rotation.z=-f.dir*.22});
-  if(on){call-=dt;if(call<=0){call=6+Math.random()*13;const c=fl.filter(f=>f.kind==='gull'&&f.g.visible&&Math.hypot(f.g.position.x-px,f.g.position.z-pz)<170);if(c.length)snd('seagull',c[(Math.random()*c.length)|0].g.position.clone())}
-   chirp-=dt;if(chirp<=0){chirp=2.5+Math.random()*5;const c=fl.filter(f=>f.kind==='bird'&&f.g.visible&&Math.hypot(f.g.position.x-px,f.g.position.z-pz)<90);if(c.length)snd('bird',c[(Math.random()*c.length)|0].g.position.clone())}}
-  if(!gm){mt-=dt;if(!mb&&mt<=0){mt=20+Math.random()*20;const d=Math.random()<.5?1:-1;mb={g:mk(1.1),dir:d,x:-d*45,y:5+Math.random()*5,z:-(22+Math.random()*14),ph:0,s:0};mb.g.visible=true;S.add(mb.g);snd('seagull',new THREE.Vector3(mb.x,mb.y,mb.z))}
-   if(mb){mb.x+=mb.dir*11*dt;mb.ph+=dt*6;mb.g.position.set(mb.x,mb.y+Math.sin(mb.ph*.3)*.6,mb.z);mb.g.rotation.y=mb.dir>0?PI/2:-PI/2;const u=mb.g.userData,w=Math.sin(mb.ph)*(.3+.4*Math.max(0,Math.sin(mb.ph*.25)));u.wr.rotation.z=w;u.wl.rotation.z=-w;if(!mb.s&&Math.abs(mb.x)<12){mb.s=1;snd('seagull',new THREE.Vector3(mb.x,mb.y,mb.z))}if(Math.abs(mb.x)>50){S.remove(mb.g);mb=null}}}
-  else if(mb){S.remove(mb.g);mb=null}}
+  rings.forEach(r=>{if(r.t>0){r.t-=dt;const k=1-Math.max(0,r.t)/1.1;r.m.scale.setScalar(1+k*6);r.m.material.opacity=Math.max(0,.7*(1-k));if(r.t<=0)r.m.visible=false}});
+  FK.forEach(f=>{const cx=f.boat?BT.x:f.cx,cz=f.boat?BT.z:f.cz,near=on&&Math.hypot(cx-px,cz-pz)<f.r+380;f.m.forEach(m=>m.g.visible=near);if(!near)return;
+   f.modeT-=dt;if(f.boat&&f.modeT<=0){if(f.circ){f.circ=0;f.rt=f.R0;f.at=f.A0;f.modeT=45+Math.random()*60}else{f.circ=1;f.rt=17;f.at=15;f.modeT=22+Math.random()*16}}
+   f.r+=(f.rt-f.r)*Math.min(1,dt*.35);f.alt+=(f.at-f.alt)*Math.min(1,dt*.35);f.a+=f.dir*f.sp/f.r*dt*(f.circ?.9:1);
+   const x=cx+Math.cos(f.a)*f.r,z=cz+Math.sin(f.a)*f.r,y=f.alt+Math.sin(f.a*2)*2.5,hx=-Math.sin(f.a)*f.dir,hz=Math.cos(f.a)*f.dir,sx=-hz,sz=hx;
+   f.fishT-=dt;if(f.fishT<=0&&!f.circ&&!f.m.some(m=>m.st)){f.fishT=25+Math.random()*40;const c=f.m,m=c[(Math.random()*c.length)|0];m.st=1;m.u=0;m.cried=0;m.p0.copy(m.g.position);m.tx=m.g.position.x+hx*20;m.tz=m.g.position.z+hz*20;m.g.userData.fish.visible=false}
+   f.m.forEach(m=>{const g=m.g,u2=g.userData;m.ph+=dt*6;const fx=x+sx*m.ox-hx*m.oz,fz=z+sz*m.ox-hz*m.oz,fy=y+m.oy+Math.sin(m.ph*.4)*.5;
+    if(m.st===0){g.position.set(fx,fy,fz);g.rotation.y=Math.atan2(hx,hz);flap(u2,m.ph,.15+.55*Math.max(0,Math.sin(T*.35+m.ph)));u2.n.rotation.z=-f.dir*.22;if(u2.fish.visible){m.fl-=dt;if(m.fl<=0)u2.fish.visible=false}}
+    else if(m.st===1){m.u+=dt/2.4;const u=Math.min(1,m.u),sy=surfV(m.tx,m.tz)+.4;g.position.set(m.p0.x+(m.tx-m.p0.x)*u,m.p0.y+(sy-m.p0.y)*u*u,m.p0.z+(m.tz-m.p0.z)*u);g.rotation.y=Math.atan2(m.tx-m.p0.x,m.tz-m.p0.z);u2.wr.rotation.z=.75;u2.wl.rotation.z=-.75;u2.n.rotation.z=0;
+     if(m.u>=1){m.st=2;m.u=0;m.p0.copy(g.position);splash(g.position);if(Math.random()<.75){u2.fish.visible=true;m.fl=9}}}
+    else{m.u+=dt/3.2;const u=Math.min(1,m.u),e=1-(1-u)*(1-u),tx=m.p0.x+(fx-m.p0.x)*e,tz=m.p0.z+(fz-m.p0.z)*e;g.rotation.y=Math.atan2(fx-m.p0.x,fz-m.p0.z);g.position.set(tx,m.p0.y+(fy-m.p0.y)*e,tz);flap(u2,m.ph*2.2,.8);u2.n.rotation.z=0;
+     if(!m.cried&&m.u>.3){m.cried=1;if(u2.fish.visible)snd('seagull',g.position.clone())}if(m.u>=1)m.st=0}})});
+  fl.forEach(f=>{const g=f.g,near=on&&Math.hypot(f.cx-px,f.cz-pz)<f.r+350;g.visible=near;if(!near)return;
+   f.a+=f.dir*f.sp/f.r*dt;f.ph+=dt*16;const x=f.cx+Math.cos(f.a)*f.r,z=f.cz+Math.sin(f.a)*f.r,y=f.alt+Math.sin(f.a*2+f.ph*.05)*3;g.position.set(x,y,z);g.rotation.y=Math.atan2(-Math.sin(f.a)*f.dir,Math.cos(f.a)*f.dir);flap(g.userData,f.ph,.8);g.userData.n.rotation.z=-f.dir*.22});
+  if(on){call-=dt;if(call<=0){call=5+Math.random()*11;const c=[];FK.forEach(f=>f.m.forEach(m=>{if(m.g.visible&&Math.hypot(m.g.position.x-px,m.g.position.z-pz)<170)c.push(m.g)}));if(c.length)snd('seagull',c[(Math.random()*c.length)|0].position.clone())}
+   chirp-=dt;if(chirp<=0){chirp=2.5+Math.random()*5;const c=fl.filter(f=>f.g.visible&&Math.hypot(f.g.position.x-px,f.g.position.z-pz)<90);if(c.length)snd('bird',c[(Math.random()*c.length)|0].g.position.clone())}}
+  if(!gm){mt-=dt;if(!mb&&mt<=0){mt=20+Math.random()*20;const d=Math.random()<.5?1:-1,n=3+((Math.random()*2)|0);mb={dir:d,x:-d*48,y:5+Math.random()*4,z:-(22+Math.random()*12),ph:0,s:0,l:[]};for(let i=0;i<n;i++){const g=mk(1.1);g.visible=true;S.add(g);mb.l.push({g,ox:(Math.random()-.5)*7,oy:(Math.random()-.5)*2.2,oz:Math.random()*7,p:Math.random()*6})}snd('seagull',new THREE.Vector3(mb.x,mb.y,mb.z))}
+   if(mb){mb.x+=mb.dir*11*dt;mb.ph+=dt*6;mb.l.forEach(q=>{q.g.position.set(mb.x-mb.dir*q.oz,mb.y+q.oy+Math.sin(mb.ph*.3+q.p)*.5,mb.z+q.ox);q.g.rotation.y=mb.dir>0?PI/2:-PI/2;flap(q.g.userData,mb.ph+q.p,.3+.4*Math.max(0,Math.sin(mb.ph*.25+q.p)))});if(!mb.s&&Math.abs(mb.x)<12){mb.s=1;snd('seagull',new THREE.Vector3(mb.x,mb.y,mb.z))}if(Math.abs(mb.x)>60){mb.l.forEach(q=>S.remove(q.g));mb=null}}}
+  else if(mb){mb.l.forEach(q=>S.remove(q.g));mb=null}}
  return{tick}})();
 /* ---------- Main loop ---------- */
 let T=0,fr=0,last=0;const v3=new THREE.Vector3();
