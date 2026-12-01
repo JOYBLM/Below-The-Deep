@@ -636,7 +636,7 @@ function listen(f){if(!AC)return;const L=AC.listener;if(L.positionX){L.positionX
 /* ---------- Audio files: your own recordings replace the synthesized sounds ---------- */
 let AUDL=null;const BUF={},VOICE={end:0},SFXN=['scrape','boom','alarm','creak','creak2','creak3','scream','splash','rumble','roar','ping','bubbles','breath','gasp','heart','call','step_wood','step_sand','step_stone','step_grass','step_wade','swish','oar','woodcreak','pickup','craft','eat','drink','hurt','click','splash2','ambient','ambient_underwater','zap','flare','thunder','thunder_close','lightning','rain','wind','tornado','whirlpool','static','music_calm','music_tense','music_menu','drip','whale','seagull','bird','vent_bubbles','mine'],VON=Array.from({length:11},(_,i)=>'voice_'+String(i+1).padStart(2,'0')).concat(['act_1','act_2','act_3','act_4','radio_01','radio_02','radio_03','radio_04','radio_05','radio_06','ending_1','ending_2','ending_3','ending_4','note_0','note_1','note_2','note_3','note_4','note_5','note_6','note_7','rescue_01','rescue_02','rescue_03_1','rescue_03_2','rescue_03_3','rescue_03_4','board_01','board_02','board_03']);
 async function loadOne(n){for(const e of ['mp3','ogg','wav']){try{const r=await fetch('audio/'+n+'.'+e);if(!r.ok)continue;BUF[n]=await AC.decodeAudioData(await r.arrayBuffer());if(n==='ambient')useAmbient();if(n==='ambient_underwater')useAmbientU();return}catch(x){}}}
-function loadAudio(){const L=SFXN.concat(VON);AUDL={t:L.length,d:0};L.forEach(n=>loadOne(n).finally(()=>AUDL.d++))}
+function loadAudio(){const L=['music_menu','click'].concat(SFXN.concat(VON).filter(n=>n!=='music_menu'&&n!=='click'));AUDL={t:L.length,d:0,m:0};L.forEach(n=>loadOne(n).finally(()=>{AUDL.d++;if(n==='music_menu')AUDL.m=1}))}
 function useAmbient(){try{ambSrc&&ambSrc.stop()}catch(e){}const s=AC.createBufferSource();s.buffer=BUF.ambient;s.loop=true;s.connect(amb);s.start();ambSrc=s}
 function pickBuf(k){if(k==='creak'){const c=['creak','creak2','creak3'].filter(n=>BUF[n]);return c.length?BUF[c[Math.floor(Math.random()*c.length)]]:null}return BUF[k]||null}
 function voiceBusy(){return !!AC&&VOICE.end+.35>AC.currentTime}
@@ -1849,7 +1849,7 @@ function musicInit(){if(!AC||!AMBG)return false;if(MU.on&&MU.bus===AMBG)return t
 function musicTick(dt){if(!musicInit())return;const tg=dangerLevel();MU.lv+=(tg-MU.lv)*Math.min(1,dt*(tg>MU.lv?.8:.25));MU.g.gain.value+=(.75-MU.g.gain.value)*Math.min(1,dt*.5);MU.cg.gain.value=.55*(1-MU.lv*.7)*(PL.depth>.5?1:.8);MU.tg.gain.value=MU.lv*.9}
 function musicOff(){MU.lv=0;if(MU.g)MU.g.gain.value=0}
 const MM={g:null,bus:null};
-function menuMusicTick(dt){if(!AC||!AMBG||!BUF.music_menu)return;if(!MM.g||MM.bus!==AMBG){MM.bus=AMBG;MM.g=AC.createGain();MM.g.gain.value=0;MM.g.connect(AMBG);const sr2=AC.createBufferSource();sr2.buffer=BUF.music_menu;sr2.loop=true;sr2.connect(MM.g);sr2.start()}const tg=AU.gm?0:1;MM.g.gain.value+=(tg-MM.g.gain.value)*Math.min(1,dt*(tg?.8:1.6))}
+function menuMusicTick(dt){if(!AC||!AMBG||!BUF.music_menu)return;if(!MM.g||MM.bus!==AMBG){MM.bus=AMBG;MM.g=AC.createGain();MM.g.gain.value=0;MM.g.connect(AMBG);const sr2=AC.createBufferSource();sr2.buffer=BUF.music_menu;sr2.loop=true;sr2.connect(MM.g);sr2.start()}const tg=AU.gm?0:1;MM.g.gain.value+=(tg-MM.g.gain.value)*Math.min(1,dt*(tg?2.2:1.6))}
 /* ---------- Console in VR: an on-screen keyboard on the menu panel ---------- */
 const VK={line:'',off:0,hist:[],hi:0,log:['Creative console. Tap the keys, or the shortcut words above them.']};
 function vkType(c){VK.line+=c;ui()}
@@ -2299,7 +2299,7 @@ if(/[?&]anim/.test(location.search))animTester();
 addLoot('icecrystal',new THREE.Vector3(TEMPLE.x+1.5,TEMPLE.y+1.6,TEMPLE.z-9),undefined,true);
 
 {const o=document.getElementById('snd0'),b=document.getElementById('snd0b'),t=document.getElementById('snd0t');let st=0;
- const go2=()=>{if(st)return;st=1;b.style.display='none';audio();t.textContent='Loading sounds...';const t0=performance.now(),iv=setInterval(()=>{const d=AUDL?AUDL.d:0,n=AUDL?AUDL.t:0;if(AUDL)t.textContent='Loading sounds '+d+' / '+n;if(!AUDL||d>=n||performance.now()-t0>8000){clearInterval(iv);o.style.opacity=0;setTimeout(()=>o.remove(),700)}},120)};
+ const go2=()=>{if(st)return;st=1;b.style.display='none';audio();t.textContent='Loading sounds...';const t0=performance.now(),iv=setInterval(()=>{const d=AUDL?AUDL.d:0,n=AUDL?AUDL.t:0;if(AUDL)t.textContent='Loading sounds '+d+' / '+n;if(!AUDL||AUDL.m||performance.now()-t0>8000){clearInterval(iv);o.style.opacity=0;setTimeout(()=>o.remove(),700)}},120)};
  b.onclick=go2;addEventListener('keydown',e=>{if(!st&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();go2()}},true)}
 /* ---------- Seagulls and birds ---------- */
 const BIRDS=(()=>{const wm=new THREE.MeshLambertMaterial({color:0xf2f4f6,emissive:0x1c2228}),gy=new THREE.MeshLambertMaterial({color:0x6c7680,emissive:0x101418}),br=new THREE.MeshLambertMaterial({color:0x7a5a3c,emissive:0x1a120a}),bm=new THREE.MeshLambertMaterial({color:0xe8a53a,emissive:0x2a1a04}),
