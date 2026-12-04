@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Below the Deep - move saves</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{background:#02070d;color:#cfe8ff;font-family:system-ui,sans-serif;text-align:center;padding:40px 16px}button{font:inherit;font-size:18px;padding:12px 24px;border-radius:12px;border:1px solid #5fb4e6;background:#0f3552;color:#fff;cursor:pointer}a{color:#9fe3ff}</style></head>
+<body>
+<h1 style="font-weight:300">Below the Deep</h1>
+<p id="t">Reading your saves...</p>
+<p><button id="b">Download my saves as a file</button></p>
+<p>New home of the game: <a href="https://belowthedeep.pages.dev">belowthedeep.pages.dev</a>. Open it, then Saves, Backup and restore, Import saves from the old site.</p>
+<script>
+const KEY='btd_saves_v1',NEW='https://belowthedeep.pages.dev';
+function pack(){let s=null,st=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}try{st=JSON.parse(localStorage.getItem('btd_settings_v1')||'null')}catch(e){}
+ return JSON.stringify({game:'below-the-deep',v:1,t:Date.now(),saves:Array.isArray(s)?s.slice(0,6):[],settings:st,name:''})}
+const n=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return Array.isArray(s)?s.filter(Boolean).length:0}catch(e){return 0}})();
+document.getElementById('t').textContent=n?('Found '+n+' save'+(n===1?'':'s')+' in this browser. They move over automatically when you use the import button on the new site.'):'No saves found in this browser.';
+document.getElementById('b').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='below-the-deep-saves.json';document.body.append(a);a.click();a.remove()};
+addEventListener('message',e=>{if(e.origin===NEW&&e.data==='btd-saves?'&&e.source)e.source.postMessage({btd:'saves',pack:pack()},e.origin)});
+</script></body></html>
