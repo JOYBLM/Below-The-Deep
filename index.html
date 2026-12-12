@@ -140,7 +140,7 @@ const css=`
 function sfx(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;const a=new AC();
-    if(a.state!=='running'){a.close();return}
+    if(a.resume)a.resume();
     const now=a.currentTime,len=a.sampleRate*1.6,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
     for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     const n=a.createBufferSource();n.buffer=buf;
@@ -822,7 +822,7 @@ function out(p){if(!p)return SG;const n=AC.createPanner();n.panningModel='HRTF';
 function env(g,t,a,d,pk){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+Math.max(d,.05))}
 function noise(o,t,dur,ft,f0,f1,q,pk,a){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nz(dur+.2);f.type=ft;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.linearRampToValueAtTime(f1,t+dur);s.connect(f);f.connect(g);g.connect(o);env(g,t,a,dur-a,pk);s.start(t);s.stop(t+dur+.2)}
 function tone(o,t,type,f0,f1,dur,pk,lp,a){const q=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();q.type=type;q.frequency.setValueAtTime(f0,t);q.frequency.linearRampToValueAtTime(f1,t+dur);f.frequency.value=lp;q.connect(f);f.connect(g);g.connect(o);env(g,t,a,dur-a,pk);q.start(t);q.stop(t+dur+.1)}
-function snd(k,p){if(!AC)return;const bf=pickBuf(k);if(bf){const s=AC.createBufferSource();s.buffer=bf;s.connect(out(p));s.start();return}const t=AC.currentTime,o=out(p);
+function snd(k,p){if(!AC||window.btdHold)return;const bf=pickBuf(k);if(bf){const s=AC.createBufferSource();s.buffer=bf;s.connect(out(p));s.start();return}const t=AC.currentTime,o=out(p);
  if(k==='scrape'){noise(o,t,7,'bandpass',160,620,4,.7,1.2);for(let i=0;i<16;i++){const tt=t+.4+i*.38+Math.random()*.2,f=300+Math.random()*900;noise(o,tt,.3,'bandpass',f,f*.6,12,.35,.03)}
   tone(o,t,'sawtooth',62,38,6.5,.3,200,1.2);tone(o,t+.5,'sawtooth',118,74,5.5,.12,420,1)}
  else if(k==='boom'){tone(o,t,'sine',60,28,2.2,1,300,.03);noise(o,t,1.4,'lowpass',500,80,1,.8,.03)}
