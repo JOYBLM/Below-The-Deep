@@ -98,6 +98,7 @@ const css=`
 #jt-intro{position:fixed;inset:0;z-index:2147483647;background:#000;overflow:hidden;opacity:1;transition:opacity .9s ease;cursor:pointer;
   display:flex;align-items:center;justify-content:center}
 #jt-intro.out{opacity:0}
+#jt-intro:not(.go) *{animation-play-state:paused!important}
 #jt-intro .jt-bg{position:absolute;inset:0;opacity:0;animation:jtBg 1.4s ease forwards;
   background:radial-gradient(ellipse at 50% 45%,#a31e13 0%,#7a1510 42%,#2b0606 80%,#120202 100%)}
 #jt-intro .jt-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65) 100%)}
@@ -136,11 +137,11 @@ const css=`
 @keyframes jtSub{from{opacity:0;letter-spacing:.9em}to{opacity:.85;letter-spacing:.6em}}
 `;
 
-function sfx(){
-  try{
-    const AC=window.AudioContext||window.webkitAudioContext;const a=new AC();
-    if(a.resume)a.resume();
-    const T=a.currentTime+.05,sr=a.sampleRate;
+function sfx(onGo){
+  let a,dead=false,started=false,stopFn=null;
+  try{const AC=window.AudioContext||window.webkitAudioContext;a=new AC()}catch(e){onGo();return null}
+  const build=()=>{
+    const T=a.currentTime+.08,sr=a.sampleRate;
     // Rauschen als Basis: statt reiner Oszillatoren wird alles aus Rauschen, Filtern und Hall gebaut
     const NB=a.createBuffer(1,sr*4,sr);{const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
     const nz=(t0,dur)=>{const n=a.createBufferSource();n.buffer=NB;n.loop=true;n.start(t0,Math.random()*2);n.stop(t0+dur);return n};
@@ -174,7 +175,12 @@ function sfx(){
     {const t0=S+.5,fs=[660,1531,2297,3366,5346],am=[.15,.09,.06,.035,.02];const o=out(.65);fs.forEach((fr,i)=>{const os=a.createOscillator(),g=a.createGain();os.type='sine';os.frequency.value=fr*(1+(Math.random()-.5)*.004);env(g,t0,am[i],.004,2.6-i*.35);os.connect(g);g.connect(o);os.start(t0);os.stop(t0+2.8)})}
     {const n=nz(S+.5,.25),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.frequency.value=6200;f.Q.value=1.4;env(g,S+.5,.22,.002,.12);n.connect(f);f.connect(g);g.connect(out(.5))}
     return()=>{try{const t=a.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+.7);setTimeout(()=>{try{a.close()}catch(e){}},1000)}catch(e){}};
-  }catch(e){return null}
+  };
+  // Bild und Ton starten erst zusammen, wenn der Audio-Kontext wirklich läuft (sonst kommt der Ton verspätet)
+  const begin=()=>{if(started||dead)return;started=true;try{stopFn=build()}catch(e){}onGo()};
+  if(a.state==='running')begin();
+  else{a.onstatechange=()=>{if(a.state==='running')begin()};try{const p=a.resume();if(p&&p.then)p.then(()=>{if(a.state==='running')begin()},()=>{})}catch(e){}setTimeout(begin,800)}
+  return()=>{dead=true;if(stopFn)stopFn();else{try{a.close()}catch(e){}}};
 }
 
 function play(){
@@ -204,7 +210,8 @@ function play(){
     raf=requestAnimationFrame(loop);
   })(0);
 
-  const stopSfx=SOUND?sfx():null;
+  let stopSfx=null,tm;
+  const go=()=>{if(el.classList.contains('go'))return;el.classList.add('go');tm=setTimeout(finish,5400);window.dispatchEvent(new CustomEvent('jt-intro-go'))};
 
   let done=false;
   const finish=()=>{
@@ -216,8 +223,8 @@ function play(){
       if(typeof window.onJTIntroDone==='function')window.onJTIntroDone();
     },900);
   };
-  const tm=setTimeout(finish,5400);
   setTimeout(()=>{el.addEventListener('click',finish);addEventListener('keydown',finish,{once:true})},700); // Skip
+  stopSfx=SOUND?sfx(go):(go(),null);
 }
 
 if(AUTO_START){
@@ -890,7 +897,7 @@ function listen(f){if(!AC)return;const L=AC.listener;if(L.positionX){L.positionX
 async function realFile(u){try{const r=await fetch(u,{method:'HEAD'});if(!r.ok)return false;return !(r.headers.get('content-type')||'').toLowerCase().includes('text/html')}catch(e){return false}}
 let AUDL=null;const BUF={},VOICE={end:0},SFXN=['scrape','boom','alarm','creak','creak2','creak3','scream','splash','rumble','roar','ping','bubbles','breath','gasp','heart','call','step_wood','step_sand','step_stone','step_grass','step_wade','swish','oar','woodcreak','pickup','craft','eat','drink','hurt','click','splash2','ambient','ambient_underwater','zap','flare','thunder','thunder_close','lightning','rain','wind','tornado','whirlpool','static','music_calm','music_tense','music_menu','drip','whale','seagull','bird','vent_bubbles','mine'],VON=Array.from({length:11},(_,i)=>'voice_'+String(i+1).padStart(2,'0')).concat(['act_1','act_2','act_3','act_4','radio_01','radio_02','radio_03','radio_04','radio_05','radio_06','ending_1','ending_2','ending_3','ending_4','note_0','note_1','note_2','note_3','note_4','note_5','note_6','note_7','rescue_01','rescue_02','rescue_03_1','rescue_03_2','rescue_03_3','rescue_03_4','board_01','board_02','board_03']);
 async function loadOne(n){for(const e of ['mp3','ogg','wav']){try{const u='audio/'+n+'.'+e;if(!await realFile(u))continue;const r=await fetch(u);if(!r.ok)continue;BUF[n]=await AC.decodeAudioData(await r.arrayBuffer());if(n==='ambient')useAmbient();if(n==='ambient_underwater')useAmbientU();return}catch(x){}}}
-function loadAudio(){const L=['music_menu','click'].concat(SFXN.concat(VON).filter(n=>n!=='music_menu'&&n!=='click'));AUDL={t:L.length,d:0,m:0};L.forEach(n=>loadOne(n).finally(()=>{AUDL.d++;if(n==='music_menu')AUDL.m=1}))}
+function loadAudio(){if(window.btdDefer){window.btdDefer=false;window.btdLoadPending=true;let r=0;const run=()=>{if(r)return;r=1;window.btdLoadPending=false;loadAudio()};addEventListener('jt-intro-go',()=>setTimeout(run,250),{once:true});setTimeout(run,2500);return}const L=['music_menu','click'].concat(SFXN.concat(VON).filter(n=>n!=='music_menu'&&n!=='click'));AUDL={t:L.length,d:0,m:0};L.forEach(n=>loadOne(n).finally(()=>{AUDL.d++;if(n==='music_menu')AUDL.m=1}))}
 function useAmbient(){try{ambSrc&&ambSrc.stop()}catch(e){}const s=AC.createBufferSource();s.buffer=BUF.ambient;s.loop=true;s.connect(amb);s.start();ambSrc=s}
 function pickBuf(k){if(k==='creak'){const c=['creak','creak2','creak3'].filter(n=>BUF[n]);return c.length?BUF[c[Math.floor(Math.random()*c.length)]]:null}return BUF[k]||null}
 function voiceBusy(){return !!AC&&VOICE.end+.35>AC.currentTime}
@@ -2745,10 +2752,10 @@ addLoot('icecrystal',new THREE.Vector3(TEMPLE.x+1.5,TEMPLE.y+1.6,TEMPLE.z-9),und
 
 {const o=document.getElementById('snd0'),t=document.getElementById('snd0t'),f=document.getElementById('snd0f');let st=0;
  const finish=()=>{window.btdHold=false;o.style.opacity=0;setTimeout(()=>o.remove(),700)};
- const afterIntro=()=>{const t0=performance.now(),prog=()=>{const d=AUDL?AUDL.d:0,n=AUDL?AUDL.t:0;return{d,n,ok:!AUDL||d>=n}};
+ const afterIntro=()=>{const t0=performance.now(),prog=()=>{if(window.btdLoadPending)return{d:0,n:0,ok:false};const d=AUDL?AUDL.d:0,n=AUDL?AUDL.t:0;return{d,n,ok:!AUDL||d>=n}};
   if(prog().ok)return finish();
   o.classList.add('show');const iv=setInterval(()=>{const p=prog();t.textContent='Loading sounds '+p.d+' / '+p.n;f.style.width=(p.n?p.d/p.n*100:0)+'%';if(p.ok||performance.now()-t0>60000){clearInterval(iv);finish()}},120)};
- const go2=()=>{if(st)return;st=1;o.classList.add('ld');audio();let ad=0;const nxt=()=>{if(ad)return;ad=1;afterIntro()};addEventListener('jt-intro-done',nxt,{once:true});setTimeout(nxt,12000);try{JTIntro.play()}catch(e){nxt()}};
+ const go2=()=>{if(st)return;st=1;o.classList.add('ld');window.btdDefer=true;audio();let ad=0;const nxt=()=>{if(ad)return;ad=1;afterIntro()};addEventListener('jt-intro-done',nxt,{once:true});setTimeout(nxt,12000);try{JTIntro.play()}catch(e){dispatchEvent(new CustomEvent('jt-intro-go'));nxt()}};
  o.addEventListener('click',go2);addEventListener('keydown',e=>{if(!st&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();go2()}},true)}
 const OLDSITE='https://joyblm.github.io/Below-The-Deep/',NEWORIGIN='https://belowthedeep.pages.dev';
 addEventListener('message',e=>{if(e.origin===NEWORIGIN&&e.data==='btd-saves?'&&e.source){try{e.source.postMessage({btd:'saves',pack:bakPack()},e.origin)}catch(x){}}});
