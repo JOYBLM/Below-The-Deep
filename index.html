@@ -1430,33 +1430,49 @@ function rescueTick(dt){RES.t+=dt;
 function deckHW(z){let w;if(z<-3)w=0;else if(z<-2.1)w=z+3;else if(z<-.5)w=.9+.35*(z+2.1)/1.6;else if(z<2.4)w=1.25;else w=Math.max(0,1.25-.35*(z-2.4)/.6);return Math.max(0,w*.86-.25)}
 const inDeck=(q,m)=>Math.abs(q.z)<2.75&&Math.abs(q.x)<deckHW(q.z)+m;
 const GRIPS=[0,1].map(i=>{const g=R.xr.getControllerGrip(i);rig.add(g);g.userData={h:'',hand:null};return g}),skinM=mt(SKINS[LKD[4]][1],.8),sleeveM=mt(SHIRTS[LKD[0]][1],.7),cuffM=mt(0x9fd3df,.5);
-function buildHand(left,sk,sl,np){sk=sk||skinM;sl=sl||sleeveM;const g=new THREE.Group(),sd=left?1:-1;
- const palm=new THREE.Mesh(new THREE.BoxGeometry(.085,.03,.095),sk);palm.position.z=-.03;g.add(palm);
+const USE_HAND_MDL=false; // false = built-in hand, true = hand model from the models folder
+function buildHand(left,sk,sl,np){sk=sk||skinM;sl=sl||sleeveM;const g=new THREE.Group(),hb=new THREE.Group(),sd=left?1:-1;
+ hb.rotation.z=left?PI/2:-PI/2;g.add(hb); // the back of the hand points outward, like a real hand that holds a controller
+ const palm=new THREE.Mesh(new THREE.BoxGeometry(.085,.03,.095),sk);palm.position.z=-.03;hb.add(palm);
  const fingers=[];for(let k=0;k<4;k++){const f=new THREE.Group();f.position.set((k-1.5)*.021,0,-.078);const a=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.05),sk);a.position.z=-.025;f.add(a);
-  const tip=new THREE.Group();tip.position.z=-.05;const b=new THREE.Mesh(new THREE.BoxGeometry(.016,.016,.04),sk);b.position.z=-.02;tip.add(b);f.add(tip);f.userData.tip=tip;g.add(f);fingers.push(f)}
- const thumb=new THREE.Group();thumb.position.set(sd*.05,.004,-.03);const t1=new THREE.Mesh(new THREE.BoxGeometry(.02,.02,.05),sk);t1.position.z=-.025;thumb.add(t1);g.add(thumb);
- const fa=new THREE.Mesh(new THREE.CylinderGeometry(.04,.046,.3,10),sl);fa.rotation.x=PI/2;fa.position.set(0,-.004,.2);g.add(fa);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.048,.048,.025,10),cuffM);cuff.rotation.x=PI/2;cuff.position.set(0,-.004,.065);g.add(cuff);
- let panel=null;if(!np){panel=new THREE.Mesh(new THREE.PlaneGeometry(.15,.103),new THREE.MeshBasicMaterial({map:htex,transparent:true,side:THREE.DoubleSide}));panel.rotation.x=-PI/2;panel.position.set(0,.056,.2);panel.visible=false;panel.userData.left=left;g.add(panel)}if(np)fa.visible=false;
- const mi=handInst(left);if(mi){[palm,thumb,fa,cuff].concat(fingers).forEach(o=>{o.visible=false});g.add(mi.g);if(panel)panel.position.set(0,.125,.21)}g.userData={fingers,thumb,panel,mdl:mi};return g}
+  const tip=new THREE.Group();tip.position.z=-.05;const b=new THREE.Mesh(new THREE.BoxGeometry(.016,.016,.04),sk);b.position.z=-.02;tip.add(b);f.add(tip);f.userData.tip=tip;hb.add(f);fingers.push(f)}
+ const thumb=new THREE.Group();thumb.position.set(sd*.05,.004,-.03);const t1=new THREE.Mesh(new THREE.BoxGeometry(.02,.02,.05),sk);t1.position.z=-.025;thumb.add(t1);hb.add(thumb);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.048,.048,.025,10),cuffM);cuff.rotation.x=PI/2;cuff.position.set(0,-.004,.065);hb.add(cuff);
+ const mi=USE_HAND_MDL?handInst(left):null;if(mi){hb.rotation.z=0;[palm,thumb,cuff].concat(fingers).forEach(o=>{o.visible=false});hb.add(mi.g)}
+ g.userData={fingers,thumb,panel:null,mdl:mi};return g}
 const HT={on:null,c:0};
 function handsTop(){const top=scr!=='play'&&scr!=='cut'&&scr!=='rescue';if(top===HT.on&&++HT.c%30)return;HT.on=top;GRIPS.forEach(gr=>gr.traverse(o=>{if(!o.isMesh)return;if(!o.userData.__c){o.userData.__c=1;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}let q=o,im=false;while(q&&!GRIPS.includes(q)){if(q.userData&&q.userData.model){im=true;break}q=q.parent}o.renderOrder=top?30:0;if(im)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m)return;if(m.userData.__t===undefined){m.userData.__t=m.transparent;m.userData.__d=m.depthTest}m.transparent=top?true:m.userData.__t;m.depthTest=top?false:m.userData.__d})}))}
 const ARMT={m:new THREE.Matrix4(),hp:new THREE.Vector3(),hq:new THREE.Quaternion(),hs:new THREE.Vector3(),e:new THREE.Euler(),sh:new THREE.Vector3(),wr:new THREE.Vector3(),el:new THREE.Vector3(),dir:new THREE.Vector3(),pole:new THREE.Vector3(),w2:new THREE.Vector3(),t:new THREE.Vector3(),up:new THREE.Vector3(0,1,0)};
-function mkArm(){const g=new THREE.Group(),geo=new THREE.CylinderGeometry(.04,.036,1,8,1),u=new THREE.Mesh(geo,sleeveM),f=new THREE.Mesh(geo,sleeveM);u.frustumCulled=f.frustumCulled=false;g.add(u,f);g.userData={u,f};g.visible=false;rig.add(g);return g}
+Object.assign(ARMT,{s0:new THREE.Vector3(),f:new THREE.Vector3(),bk:new THREE.Vector3(),n:new THREE.Vector3(),xa:new THREE.Vector3(),mx:new THREE.Matrix4(),r2:new THREE.Vector3()});
+const WSTRAP=mt(0x12181e,.8),WCASE=mt(0x27323c,.4,.3);
+function mkArm(left){const g=new THREE.Group(),u=new THREE.Mesh(new THREE.CylinderGeometry(.033,.043,1,12,1),sleeveM),cap=new THREE.Mesh(new THREE.SphereGeometry(.043,12,8),sleeveM),rim=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,1,12,1),cuffM);
+ u.frustumCulled=cap.frustumCulled=rim.frustumCulled=false;g.add(u,cap,rim);
+ // watch: strap around the arm, on the left wrist also the case with the display
+ const wt=new THREE.Group(),strap=new THREE.Mesh(new THREE.CylinderGeometry(.0385,.0385,.034,16,1,true),WSTRAP);strap.rotation.x=PI/2;wt.add(strap);
+ const disp=new THREE.Group(),cs=new THREE.Mesh(new THREE.BoxGeometry(.1,.012,.082),WCASE);cs.position.y=.044;disp.add(cs);
+ const panel=new THREE.Mesh(new THREE.PlaneGeometry(.09,.062),new THREE.MeshBasicMaterial({map:htex,transparent:true,side:THREE.DoubleSide}));panel.rotation.x=-PI/2;panel.position.y=.0505;panel.visible=false;panel.userData.left=left;disp.add(panel);disp.visible=left;wt.add(disp);g.add(wt);
+ wt.traverse(o=>{o.frustumCulled=false});g.userData={u,cap,rim,wt,panel};g.visible=false;rig.add(g);return g}
 function armSeg(m,a,b){ARMT.t.subVectors(b,a);const l=ARMT.t.length()||.001;m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(ARMT.up,ARMT.t.normalize());m.scale.set(1,l,1)}
-function armsTick(gr,h){const A=ARMT,arm=gr.userData.arm||(gr.userData.arm=mkArm()),on=(scr==='play'||scr==='cut'||scr==='rescue')&&ST.varms!==false;arm.visible=on;if(!on)return;
- A.m.copy(rig.matrixWorld).invert().multiply(R.xr.getCamera(cam).matrixWorld).decompose(A.hp,A.hq,A.hs);A.e.setFromQuaternion(A.hq,'YXZ');const yaw=A.e.y,s=h==='left'?-1:1,cy=Math.cos(yaw),sy=Math.sin(yaw),L=.27;
+function armsTick(gr,h,i){const A=ARMT,left=h==='left',arm=gr.userData.arm||(gr.userData.arm=mkArm(left)),on=scr==='play'||scr==='cut'||scr==='rescue',sl=ST.varms!==false;arm.visible=on;if(!on)return;
+ A.m.copy(rig.matrixWorld).invert().multiply(R.xr.getCamera(cam).matrixWorld).decompose(A.hp,A.hq,A.hs);A.e.setFromQuaternion(A.hq,'YXZ');const yaw=A.e.y,s=left?-1:1,cy=Math.cos(yaw),sy=Math.sin(yaw),L=.27;
  A.sh.set(A.hp.x+(s*.19*cy+.02*sy),A.hp.y-.25,A.hp.z+(-s*.19*sy+.02*cy));
  A.wr.set(0,0,.11).applyQuaternion(gr.quaternion).add(gr.position);A.dir.subVectors(A.wr,A.sh);const d=A.dir.length(),dd=Math.min(d,L*1.998);A.dir.normalize();
  A.pole.set(s*.5*cy-.35*sy,-1,-s*.5*sy-.35*cy);A.pole.addScaledVector(A.dir,-A.pole.dot(A.dir)).normalize();
  const a2=dd/2,hh=Math.sqrt(Math.max(0,L*L-a2*a2));A.el.copy(A.sh).addScaledVector(A.dir,a2).addScaledVector(A.pole,hh);A.w2.copy(A.sh).addScaledVector(A.dir,dd);
- armSeg(arm.userData.u,A.sh,A.el);armSeg(arm.userData.f,A.el,A.w2)}
+ // short forearm: starts at the wrist and runs back toward the elbow (half the direction of the natural elbow, half the direction of the hand)
+ A.s0.set(0,0,.07).applyQuaternion(gr.quaternion).add(gr.position);A.bk.set(0,0,1).applyQuaternion(gr.quaternion);
+ A.f.subVectors(A.el,A.w2).normalize().multiplyScalar(.5).addScaledVector(A.bk,.5).normalize();
+ A.r2.copy(A.s0).addScaledVector(A.f,.25);const U=arm.userData;
+ armSeg(U.u,A.r2,A.s0);U.cap.position.copy(A.r2);A.t.copy(A.r2).addScaledVector(A.f,-.022);armSeg(U.rim,A.r2,A.t);U.u.visible=U.cap.visible=U.rim.visible=sl;
+ // watch frame: z toward the elbow, y out of the back of the wrist
+ A.n.set(left?-1:1,0,0).applyQuaternion(gr.quaternion);A.n.addScaledVector(A.f,-A.n.dot(A.f));if(A.n.lengthSq()<1e-6)A.n.set(0,1,0);A.n.normalize();
+ A.xa.crossVectors(A.n,A.f);A.mx.makeBasis(A.xa,A.n,A.f);U.wt.quaternion.setFromRotationMatrix(A.mx);U.wt.position.copy(A.s0).addScaledVector(A.f,.065)}
 function handsTick(){const ss=R.xr.getSession();if(!ss)return;handsTop();
  GRIPS.forEach((gr,i)=>{const src=ss.inputSources[i];if(!src)return;const h=src.handedness||'right';
-  if(gr.userData.h!==h){if(gr.userData.hand)gr.remove(gr.userData.hand);const hd=buildHand(h==='left');gr.add(hd);gr.userData.h=h;gr.userData.hand=hd;hudPs[i]=hd.userData.panel;HT.on=null}
+  if(gr.userData.h!==h){if(gr.userData.hand)gr.remove(gr.userData.hand);if(gr.userData.arm){rig.remove(gr.userData.arm);gr.userData.arm=null}const hd=buildHand(h==='left');gr.add(hd);gr.userData.h=h;gr.userData.hand=hd;HT.on=null}
   const hd=gr.userData.hand,g=src.gamepad,tr=g&&g.buttons[0]?g.buttons[0].value:0,sq=g&&g.buttons[1]?g.buttons[1].value:0,curl=.3+sq*.95+tr*.15;
   hd.userData.fingers.forEach((f,k)=>{f.rotation.x=-(curl+(k===0?tr*.5:0));f.userData.tip.rotation.x=-curl*.9});hd.userData.thumb.rotation.z=(h==='left'?1:-1)*(.1+sq*.5);if(hd.userData.mdl)fistPose(hd.userData.mdl,Math.min(1,sq*.9+tr*.3));
-  hd.userData.panel.visible=scr==='play'&&h==='left';armsTick(gr,h)})}
+  armsTick(gr,h,i);const ap=gr.userData.arm&&gr.userData.arm.userData.panel;hudPs[i]=ap;if(ap)ap.visible=scr==='play'&&h==='left'})}
 
 /* ---------- Distance handling, surface height as the sea mesh draws it, version ---------- */
 /* ---------- Multiplayer: co-op for up to 4 players (one host, up to 3 guests, connected through PeerJS) ---------- */
@@ -1513,7 +1529,7 @@ function applySnap(m){MP.lastSnap=performance.now();DZ.warn=m.dw||0;if(m.wt!==un
 /* other players as divers, with hands in VR */
 function mkLabel(t,on){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle=on?'rgba(30,150,70,.9)':'rgba(2,10,18,.7)';x.fillRect(0,0,256,64);x.fillStyle='#e4f6fb';x.font='34px sans-serif';x.textAlign='center';x.fillText(t,128,44);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(1,.25,1);sp.renderOrder=30;return sp}
-const AVG=new THREE.CylinderGeometry(.04,.036,1,8,1);
+const AVG=new THREE.CylinderGeometry(.036,.043,1,10,1);
 function mkAvatar(idx,name,lk,ps){const at=lk?mkAtlas(lk,ps):null,am=at?new THREE.MeshStandardMaterial({map:at.tex,roughness:.7}):null,g=new THREE.Group(),b=new THREE.Group(),suit=am||mt([0x2f7fb0,0xc0563a,0x5aa86a,0xb08ad0][idx%4],.6),skin=mt(lk?SKINS[lk[4]][1]:0xe3b894,.8),gray=mt(0x58636b,.5,.4),pm=am||suit;b.position.y=.9;g.add(b);
  const tor=rbox3(.5,.7,.28,suit,0,.23,0,b);const hd=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),am||skin);hd.position.y=.74;b.add(hd);if(lk)addHair(hd,lk[2],mt(HAIRCS[lk[3]][1],.9));[-.08,.08].forEach(tx=>{const tk=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.55,8),gray);tk.position.set(tx,.25,.2);b.add(tk)});
  const limb=(x,y,len,w,m)=>{const p=new THREE.Group();p.position.set(x,y,0);p.userData.m=rbox3(w,len,w,m||suit,0,-len/2,0,p);b.add(p);return p},lg=[limb(-.11,-.12,.55,.14,pm),limb(.11,-.12,.55,.14,pm)],ar=[limb(-.34,.52,.5,.1),limb(.34,.52,.5,.1)];lg.forEach(l=>rbox3(.2,.03,.4,gray,0,-.58,-.14,l));rbox3(.24,.1,.08,mt(0x112233,.3),0,.76,-.14,b);
@@ -2498,7 +2514,7 @@ if(SPL.wrap)buildSplit();
 else if(SPL.role){try{R.setPixelRatio(1)}catch(e){}
  if(SPL.role==='host')setTimeout(()=>{MP.hostPending=true;if(!saves[SPL.slot]){saves[SPL.slot]={mode:SPL.mode,created:Date.now(),day:1,time:0,deepest:0,crafted:0,deaths:0};store()}start(SPL.slot)},1500);
  else{setTimeout(()=>{ST.master=0},50);const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:45%;text-align:center;color:#e4f6fb;font:18px sans-serif;z-index:60;pointer-events:none;text-shadow:0 0 6px #000';d.textContent='Player 2: waiting for player 1 to start the game...';document.body.append(d);setInterval(()=>{d.style.display=MP.joined?'none':'block';if(!MP.role&&!LD.on)mpJoin('SPLIT')},2500)}}
-const VERSION='Version 0.49.0, studio intro and smoother VR hands';let SIM=170,LCULL=140,FARUW=0,lcT=0;
+const VERSION='Version 0.50.0, built-in VR hands with watch, faster sound loading, fog fix';let SIM=170,LCULL=140,FARUW=0,lcT=0;
 let OC=1200/260;
 function surfV(x,z){const x0=Math.floor(x/OC)*OC,z0=Math.floor(z/OC)*OC,fx=(x-x0)/OC,fz=(z-z0)/OC,a=wh(x0,z0,T),b=wh(x0+OC,z0,T),d=wh(x0,z0+OC,T),e=wh(x0+OC,z0+OC,T);return fx+fz<=1?a+(b-a)*fx+(d-a)*fz:e+(b-e)*(1-fz)+(d-e)*(1-fx)}
 function lootCull(dt){lcT-=dt;if(lcT>0)return;lcT=.4;const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;loot.forEach(l=>{if(l.taken)return;const p=l.m.position;l.m.visible=Math.abs(p.x-hx)<LCULL&&Math.abs(p.z-hz)<LCULL})}
