@@ -293,7 +293,7 @@ const KEY='btd_saves_v1',N=6;
 const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s)&&s.length===N)return s}catch(e){}return Array(N).fill(null)};
 const MP={sfx:'',gen:0,role:null,code:'',id:'host',peers:{},status:'',tx:null,local:false,hostPending:false,showT:0,bx:0,bz:0,byaw:0,bv:0,bm:0,helmBy:null,stT:0,snT:0,tmT:0,dirty:false,gdirty:false,gT:0,hold:0,fltTaken:[],lastChestJ:'',idx:1,codeIn:'',joined:false,joinT:0};
 const store=()=>{if(MP.role==='guest'){MP.gdirty=true;mpSaveRj();return}if(MP.role==='host')MP.dirty=true;try{localStorage.setItem(KEY,JSON.stringify(saves.slice(0,6)))}catch(e){}};
-const CK='btd_cal_v1',D0={h:0,d:0,x:0,e:0};let cal=Object.assign({},D0);try{Object.assign(cal,JSON.parse(localStorage.getItem(CK))||{})}catch(e){}
+const CK='btd_cal_v1',D0={h:0,d:0,x:0,e:0,a:0};let cal=Object.assign({},D0);try{Object.assign(cal,JSON.parse(localStorage.getItem(CK))||{})}catch(e){}
 let calBack='main',needFit=0,saves=load(),scr='main',mod=null,info=null,vr=false,xrOK=false,dirty=true,hover=null,hits=[];
 const cap=s=>s[0].toUpperCase()+s.slice(1),fmt=m=>m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min';
 const go=n=>{if(n==='end')endVoice();scr=n;mod=null;ui()},shut=()=>{mod=null;ui()};
@@ -328,9 +328,10 @@ function scrDesc(){
   cards:saves.map((s,i)=>({l:'Slot '+(i+1),sub:s?`Day ${s.day}, ${fmt(s.time)}`:'Empty',tag:s?cap(s.mode):'',cls:s?s.mode:'',fn:()=>s?slotMenu(i):modePick(i)})),
   btns:[{l:'Backup and restore',fn:backupMenu},{l:'Back to menu',cls:'quiet',fn:()=>{MP.hostPending=false;go('main')}}]};
  if(scr==='game')return{title:info.t,text:info.p,btns:[{l:'Back to save slots',fn:()=>go('saves')}]};
+ if(scr==='calib'&&TP.on)return{title:'T pose',text:'Stretch both arms straight out to the sides, like a T. Measuring in '+Math.max(1,TP.last)+'...',btns:[{l:'Cancel',cls:'quiet',fn:()=>{TP.on=0;dirty=true}}]};
  if(scr==='calib'){const A=(k,l,st,lo,hi)=>({l,v:(cal[k]>0?'+':'')+Math.round(cal[k]*100)+' cm',dec:()=>adj(k,-st,lo,hi),inc:()=>adj(k,st,lo,hi)});
-  return{title:'Calibrate',text:'Set where the menu floats and how tall you sit or stand.',adj:[A('h','Menu height',.05,-1,1.2),A('d','Menu distance',.1,-.8,1.6),A('x','Menu left or right',.05,-1,1),A('e','Player height',.05,-.8,.8)],
-   btns:[{l:'Auto-fit to my view',fn:()=>fit(true)},{l:'Reset',cls:'red',fn:resetCal},{l:'Done',cls:'quiet',fn:()=>go(calBack)}]}}
+  return{title:'Calibrate',text:(TP.msg?TP.msg+' ':'')+'Set the menu position, your height and your arm length. For the arm length, press Measure arms and hold a T pose.',adj:[A('h','Menu height',.05,-1,1.2),A('d','Menu distance',.1,-.8,1.6),A('x','Menu left or right',.05,-1,1),A('e','Player height',.05,-.8,.8),{l:'Arm length',v:Math.round(armLen()*100)+' cm',dec:()=>armAdj(-.01),inc:()=>armAdj(.01)}],
+   btns:[{l:'Measure arms (T pose)',fn:tposeStart},{l:'Auto-fit to my view',fn:()=>fit(true)},{l:'Reset',cls:'red',fn:resetCal},{l:'Done',cls:'quiet',fn:()=>go(calBack)}]}}
  const b=[{l:'Singleplayer',fn:()=>go('saves')},{l:'Multiplayer',fn:()=>{MP.status='';go('mp')}},{l:'Settings',fn:()=>{setBack='main';go('settings')}}];
  if(xrOK&&!vr)b.push({l:'Enter VR',fn:enterVR});
  if(vr)b.push({l:'Calibrate',fn:()=>{calBack='main';go('calib')}});
@@ -421,6 +422,18 @@ function updateLogo(){if(!lg.visible)return;lg.position.y=0;lg.updateWorldMatrix
 const saveCal=()=>{try{localStorage.setItem(CK,JSON.stringify(cal))}catch(e){}};
 function applyCal(){pm.position.set(cal.x,1.3+cal.h,-(1.9+cal.d));vg.position.y=-cal.e}
 function adj(k,st,lo,hi){cal[k]=Math.min(hi,Math.max(lo,+(cal[k]+st).toFixed(2)));saveCal();applyCal();dirty=true}
+const armLen=()=>cal.a>0?cal.a:.5;
+function armAdj(d){cal.a=Math.min(.9,Math.max(.3,+(armLen()+d).toFixed(2)));saveCal();dirty=true}
+/* T pose measurement: hold both arms out, after 3 seconds the distance between the wrists gives the arm length */
+const TP={on:0,t0:0,last:9,s:[],msg:''};
+function tposeStart(){TP.on=1;TP.t0=performance.now();TP.last=9;TP.s=[];TP.msg='';dirty=true}
+function tposeTick(){if(!TP.on)return;if(scr!=='calib'||!vr){TP.on=0;return}
+ const el=(performance.now()-TP.t0)/1000,n=Math.max(1,Math.ceil(3-el));if(n!==TP.last){TP.last=n;dirty=true;try{snd('click')}catch(e){}}
+ const w=GRIPS.map(gr=>{const hd=gr.userData.hand;if(!hd)return null;ARMT.q2.copy(gr.quaternion).multiply(hd.quaternion);return ARMT.wr.set(0,0,.05).applyQuaternion(ARMT.q2).add(gr.position).clone()});
+ if(el>2.4&&w[0]&&w[1])TP.s.push(w[0].distanceTo(w[1]));
+ if(el>=3){TP.on=0;dirty=true;if(TP.s.length<5){TP.msg='Could not find both controllers. Try again.';return}
+  const span=TP.s.reduce((a,b)=>a+b,0)/TP.s.length;if(span<.85){TP.msg='Your arms were not stretched out far enough ('+Math.round(span*100)+' cm between your hands). Try again.';return}
+  cal.a=Math.min(.9,Math.max(.3,+((span-.38)/2).toFixed(2)));saveCal();TP.msg='Done. Your arm length is '+Math.round(cal.a*100)+' cm.';try{snd('ping')}catch(e){}}}
 function resetCal(){cal=Object.assign({},D0);saveCal();applyCal();dirty=true}
 const hp=new THREE.Vector3(),hq=new THREE.Quaternion(),hd=new THREE.Vector3(),hs=new THREE.Vector3(),hx=new THREE.Vector3();
 function fit(h){if(!vr||!R.xr.isPresenting)return;const c=R.xr.getCamera(cam);hp.setFromMatrixPosition(c.matrixWorld);rig.worldToLocal(hp);c.matrixWorld.decompose(hx,hq,hs);hd.set(0,0,-1).applyQuaternion(hq);
@@ -1443,36 +1456,38 @@ function buildHand(left,sk,sl,np){sk=sk||skinM;sl=sl||sleeveM;const g=new THREE.
 const HT={on:null,c:0};
 function handsTop(){const top=scr!=='play'&&scr!=='cut'&&scr!=='rescue';if(top===HT.on&&++HT.c%30)return;HT.on=top;GRIPS.forEach(gr=>gr.traverse(o=>{if(!o.isMesh)return;if(!o.userData.__c){o.userData.__c=1;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}let q=o,im=false;while(q&&!GRIPS.includes(q)){if(q.userData&&q.userData.model){im=true;break}q=q.parent}o.renderOrder=top?30:0;if(im)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(!m)return;if(m.userData.__t===undefined){m.userData.__t=m.transparent;m.userData.__d=m.depthTest}m.transparent=top?true:m.userData.__t;m.depthTest=top?false:m.userData.__d})}))}
 const ARMT={m:new THREE.Matrix4(),hp:new THREE.Vector3(),hq:new THREE.Quaternion(),hs:new THREE.Vector3(),e:new THREE.Euler(),sh:new THREE.Vector3(),wr:new THREE.Vector3(),el:new THREE.Vector3(),dir:new THREE.Vector3(),pole:new THREE.Vector3(),w2:new THREE.Vector3(),t:new THREE.Vector3(),up:new THREE.Vector3(0,1,0)};
-Object.assign(ARMT,{s0:new THREE.Vector3(),f:new THREE.Vector3(),bk:new THREE.Vector3(),n:new THREE.Vector3(),xa:new THREE.Vector3(),mx:new THREE.Matrix4(),r2:new THREE.Vector3()});
-const WSTRAP=mt(0x12181e,.8),WCASE=mt(0x27323c,.4,.3);
-function mkArm(left){const g=new THREE.Group(),u=new THREE.Mesh(new THREE.CylinderGeometry(.033,.043,1,12,1),sleeveM),cap=new THREE.Mesh(new THREE.SphereGeometry(.043,12,8),sleeveM),rim=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,1,12,1),cuffM);
- u.frustumCulled=cap.frustumCulled=rim.frustumCulled=false;g.add(u,cap,rim);
- // watch: strap around the arm, on the left wrist also the case with the display
+Object.assign(ARMT,{s0:new THREE.Vector3(),f:new THREE.Vector3(),bk:new THREE.Vector3(),n:new THREE.Vector3(),xa:new THREE.Vector3(),mx:new THREE.Matrix4(),r2:new THREE.Vector3(),q2:new THREE.Quaternion(),q3:new THREE.Quaternion()});
+const WSTRAP=mt(0x12181e,.8),WCASE=mt(0x27323c,.4,.3),GUP=new THREE.CylinderGeometry(.038,.046,1,12,1),GFO=new THREE.CylinderGeometry(.031,.04,1,12,1),GJO=new THREE.SphereGeometry(1,12,8);
+function mkArm(left){const g=new THREE.Group(),u=new THREE.Mesh(GUP,sleeveM),f=new THREE.Mesh(GFO,sleeveM),el=new THREE.Mesh(GJO,sleeveM),sh=new THREE.Mesh(GJO,sleeveM);
+ el.scale.setScalar(.04);sh.scale.setScalar(.046);u.frustumCulled=f.frustumCulled=el.frustumCulled=sh.frustumCulled=false;g.add(u,f,el,sh);
+ // watch: strap around the forearm, on the left wrist also the case with the display
  const wt=new THREE.Group(),strap=new THREE.Mesh(new THREE.CylinderGeometry(.0385,.0385,.034,16,1,true),WSTRAP);strap.rotation.x=PI/2;wt.add(strap);
  const disp=new THREE.Group(),cs=new THREE.Mesh(new THREE.BoxGeometry(.1,.012,.082),WCASE);cs.position.y=.044;disp.add(cs);
  const panel=new THREE.Mesh(new THREE.PlaneGeometry(.09,.062),new THREE.MeshBasicMaterial({map:htex,transparent:true,side:THREE.DoubleSide}));panel.rotation.x=-PI/2;panel.position.y=.0505;panel.visible=false;panel.userData.left=left;disp.add(panel);disp.visible=left;wt.add(disp);g.add(wt);
- wt.traverse(o=>{o.frustumCulled=false});g.userData={u,cap,rim,wt,panel};g.visible=false;rig.add(g);return g}
+ wt.traverse(o=>{o.frustumCulled=false});g.userData={u,f,el,sh,wt,panel};g.visible=false;rig.add(g);return g}
 function armSeg(m,a,b){ARMT.t.subVectors(b,a);const l=ARMT.t.length()||.001;m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(ARMT.up,ARMT.t.normalize());m.scale.set(1,l,1)}
 function armsTick(gr,h,i){const A=ARMT,left=h==='left',arm=gr.userData.arm||(gr.userData.arm=mkArm(left)),on=scr==='play'||scr==='cut'||scr==='rescue',sl=ST.varms!==false;arm.visible=on;if(!on)return;
- A.m.copy(rig.matrixWorld).invert().multiply(R.xr.getCamera(cam).matrixWorld).decompose(A.hp,A.hq,A.hs);A.e.setFromQuaternion(A.hq,'YXZ');const yaw=A.e.y,s=left?-1:1,cy=Math.cos(yaw),sy=Math.sin(yaw),L=.27;
+ const hd=gr.userData.hand;A.q2.copy(gr.quaternion);if(hd)A.q2.multiply(hd.quaternion); // orientation of the hand (follows the pointer)
+ A.m.copy(rig.matrixWorld).invert().multiply(R.xr.getCamera(cam).matrixWorld).decompose(A.hp,A.hq,A.hs);A.e.setFromQuaternion(A.hq,'YXZ');const yaw=A.e.y,s=left?-1:1,cy=Math.cos(yaw),sy=Math.sin(yaw),L=armLen()/2;
  A.sh.set(A.hp.x+(s*.19*cy+.02*sy),A.hp.y-.25,A.hp.z+(-s*.19*sy+.02*cy));
- A.wr.set(0,0,.11).applyQuaternion(gr.quaternion).add(gr.position);A.dir.subVectors(A.wr,A.sh);const d=A.dir.length(),dd=Math.min(d,L*1.998);A.dir.normalize();
+ A.wr.set(0,0,.05).applyQuaternion(A.q2).add(gr.position);A.dir.subVectors(A.wr,A.sh);let d=A.dir.length();A.dir.normalize();
+ // the arm has a fixed (short) length: if the hand is farther away, the shoulder follows the hand so the arm always stays connected
+ const reach=L*1.996;if(d>reach){A.sh.copy(A.wr).addScaledVector(A.dir,-reach);d=reach}
  A.pole.set(s*.5*cy-.35*sy,-1,-s*.5*sy-.35*cy);A.pole.addScaledVector(A.dir,-A.pole.dot(A.dir)).normalize();
- const a2=dd/2,hh=Math.sqrt(Math.max(0,L*L-a2*a2));A.el.copy(A.sh).addScaledVector(A.dir,a2).addScaledVector(A.pole,hh);A.w2.copy(A.sh).addScaledVector(A.dir,dd);
- // short forearm: starts at the wrist and runs back toward the elbow (half the direction of the natural elbow, half the direction of the hand)
- A.s0.set(0,0,.07).applyQuaternion(gr.quaternion).add(gr.position);A.bk.set(0,0,1).applyQuaternion(gr.quaternion);
- A.f.subVectors(A.el,A.w2).normalize().multiplyScalar(.5).addScaledVector(A.bk,.5).normalize();
- A.r2.copy(A.s0).addScaledVector(A.f,.25);const U=arm.userData;
- armSeg(U.u,A.r2,A.s0);U.cap.position.copy(A.r2);A.t.copy(A.r2).addScaledVector(A.f,-.022);armSeg(U.rim,A.r2,A.t);U.u.visible=U.cap.visible=U.rim.visible=sl;
+ const a2=d/2,hh=Math.sqrt(Math.max(0,L*L-a2*a2));A.el.copy(A.sh).addScaledVector(A.dir,a2).addScaledVector(A.pole,hh);
+ const U=arm.userData;armSeg(U.u,A.sh,A.el);armSeg(U.f,A.el,A.wr);U.el.position.copy(A.el);U.sh.position.copy(A.sh);U.u.visible=U.f.visible=U.el.visible=U.sh.visible=sl;
  // watch frame: z toward the elbow, y out of the back of the wrist
- A.n.set(left?-1:1,0,0).applyQuaternion(gr.quaternion);A.n.addScaledVector(A.f,-A.n.dot(A.f));if(A.n.lengthSq()<1e-6)A.n.set(0,1,0);A.n.normalize();
- A.xa.crossVectors(A.n,A.f);A.mx.makeBasis(A.xa,A.n,A.f);U.wt.quaternion.setFromRotationMatrix(A.mx);U.wt.position.copy(A.s0).addScaledVector(A.f,.065)}
+ A.f.subVectors(A.el,A.wr).normalize();A.n.set(left?-1:1,0,0).applyQuaternion(A.q2);A.n.addScaledVector(A.f,-A.n.dot(A.f));if(A.n.lengthSq()<1e-6)A.n.set(0,1,0);A.n.normalize();
+ A.xa.crossVectors(A.n,A.f);A.mx.makeBasis(A.xa,A.n,A.f);U.wt.quaternion.setFromRotationMatrix(A.mx);U.wt.position.copy(A.wr).addScaledVector(A.f,.065)}
 function handsTick(){const ss=R.xr.getSession();if(!ss)return;handsTop();
  GRIPS.forEach((gr,i)=>{const src=ss.inputSources[i];if(!src)return;const h=src.handedness||'right';
   if(gr.userData.h!==h){if(gr.userData.hand)gr.remove(gr.userData.hand);if(gr.userData.arm){rig.remove(gr.userData.arm);gr.userData.arm=null}const hd=buildHand(h==='left');gr.add(hd);gr.userData.h=h;gr.userData.hand=hd;HT.on=null}
-  const hd=gr.userData.hand,g=src.gamepad,tr=g&&g.buttons[0]?g.buttons[0].value:0,sq=g&&g.buttons[1]?g.buttons[1].value:0,curl=.3+sq*.95+tr*.15;
+  const hd=gr.userData.hand,g=src.gamepad;
+  {const ct=ctl[i];if(ct&&src.targetRayMode==='tracked-pointer'){gr.getWorldQuaternion(ARMT.q3).invert();ct.getWorldQuaternion(ARMT.q2);hd.quaternion.copy(ARMT.q3).multiply(ARMT.q2)}else hd.quaternion.identity()}
+  const tr=g&&g.buttons[0]?g.buttons[0].value:0,sq=g&&g.buttons[1]?g.buttons[1].value:0,curl=.3+sq*.95+tr*.15;
   hd.userData.fingers.forEach((f,k)=>{f.rotation.x=-(curl+(k===0?tr*.5:0));f.userData.tip.rotation.x=-curl*.9});hd.userData.thumb.rotation.z=(h==='left'?1:-1)*(.1+sq*.5);if(hd.userData.mdl)fistPose(hd.userData.mdl,Math.min(1,sq*.9+tr*.3));
-  armsTick(gr,h,i);const ap=gr.userData.arm&&gr.userData.arm.userData.panel;hudPs[i]=ap;if(ap)ap.visible=scr==='play'&&h==='left'})}
+  armsTick(gr,h,i);const ap=gr.userData.arm&&gr.userData.arm.userData.panel;hudPs[i]=ap;if(ap)ap.visible=scr==='play'&&h==='left'});
+ tposeTick()}
 
 /* ---------- Distance handling, surface height as the sea mesh draws it, version ---------- */
 /* ---------- Multiplayer: co-op for up to 4 players (one host, up to 3 guests, connected through PeerJS) ---------- */
@@ -1511,12 +1526,12 @@ function mergeTeam(m){const s=saves[PL.cur],g=gearOf();for(const k in m.gear)g[k
 const MYH={q:new THREE.Quaternion(),q2:new THREE.Quaternion(),v:new THREE.Vector3(),up:new THREE.Vector3(0,1,0)};
 function myHands(yaw){const ss=R.xr.getSession();if(!ss)return null;const hs=GRIPS.map((g,i)=>g.userData.h||(i?'right':'left')),ord=hs[0]==='right'&&hs[1]==='left'?[1,0]:[0,1],bq=MYH.q.setFromAxisAngle(MYH.up,yaw).invert(),hd=[],hq=[],hg=[];
  ord.forEach(i=>{const gr=GRIPS[i];gr.getWorldPosition(MYH.v);MYH.v.x-=PL.x;MYH.v.y-=PL.y;MYH.v.z-=PL.z;MYH.v.applyQuaternion(bq);hd.push(+MYH.v.x.toFixed(3),+MYH.v.y.toFixed(3),+MYH.v.z.toFixed(3));
-  gr.getWorldQuaternion(MYH.q2).premultiply(bq);hq.push(+MYH.q2.x.toFixed(3),+MYH.q2.y.toFixed(3),+MYH.q2.z.toFixed(3),+MYH.q2.w.toFixed(3));
+  (gr.userData.hand||gr).getWorldQuaternion(MYH.q2).premultiply(bq);hq.push(+MYH.q2.x.toFixed(3),+MYH.q2.y.toFixed(3),+MYH.q2.z.toFixed(3),+MYH.q2.w.toFixed(3));
   const src=ss.inputSources[i],gp=src&&src.gamepad;hg.push(+(gp&&gp.buttons[1]?gp.buttons[1].value:0).toFixed(2),+(gp&&gp.buttons[0]?gp.buttons[0].value:0).toFixed(2))});
  return{hd,hq,hg}}
 const vrAny=()=>vr||Object.values(REM).some(r=>r.raw&&r.raw.vr);
 function myState(){const yaw=vr?Math.atan2(-fw.x,-fw.z):PL.yaw;let hd=null,hq=null,hg=null;if(vr){const m=myHands(yaw);if(m){hd=m.hd;hq=m.hq;hg=m.hg}}
- return{x:+PL.x.toFixed(2),y:+PL.y.toFixed(2),z:+PL.z.toFixed(2),yaw:+yaw.toFixed(3),pt:+PL.pitch.toFixed(2),dp:+(PL.depth||0).toFixed(1),nz:+(PL.noise||0).toFixed(2),vr:vr?1:0,hd,hq,hg,ts:Math.round(performance.now()),hp:Math.round(PL.hp),on:PL.onBoat?1:0,thr:+(BT.thr||0).toFixed(2),trn:+(BT.turn||0).toFixed(2),hm:PL.helm?1:0,pn:MP.ping|0,dn:PL.down>0?1:0}}
+ return{x:+PL.x.toFixed(2),y:+PL.y.toFixed(2),z:+PL.z.toFixed(2),yaw:+yaw.toFixed(3),pt:+PL.pitch.toFixed(2),dp:+(PL.depth||0).toFixed(1),nz:+(PL.noise||0).toFixed(2),vr:vr?1:0,al:cal.a>0?+cal.a.toFixed(2):0,hd,hq,hg,ts:Math.round(performance.now()),hp:Math.round(PL.hp),on:PL.onBoat?1:0,thr:+(BT.thr||0).toFixed(2),trn:+(BT.turn||0).toFixed(2),hm:PL.helm?1:0,pn:MP.ping|0,dn:PL.down>0?1:0}}
 function snapshot(){const ps=[Object.assign({id:'host',n:myName(),lk:LK()},myState())];for(const id in REM){const r=REM[id];if(r.raw)ps.push(Object.assign({id,n:r.name,lk:r.lk},r.raw))}
  return{t:'snap',n:(MP.sq=(MP.sq||0)+1),T:+T.toFixed(2),dw:+DZ.warn.toFixed(2),wt:+WT.toFixed(1),dz:DZ.n?{n:DZ.n,s:DZ.s,x:+DZ.x.toFixed(1),z:+DZ.z.toFixed(1),a:+DZ.t.toFixed(1),d:DZ.dur}:0,bt:{x:+BT.x.toFixed(2),z:+BT.z.toFixed(2),yaw:+BT.yaw.toFixed(3),v:+BT.v.toFixed(2),m:BT.motor?1:0,hb:MP.helmBy},
   lv:{on:LV.on?1:0,x:+levi.position.x.toFixed(1),y:+levi.position.y.toFixed(1),z:+levi.position.z.toFixed(1),dx:+LV.dir.x.toFixed(2),dy:+LV.dir.y.toFixed(2),dz:+LV.dir.z.toFixed(2),m:LV.mode},lv2:{on:LV2.on?1:0,x:+levi2.position.x.toFixed(1),y:+levi2.position.y.toFixed(1),z:+levi2.position.z.toFixed(1),dx:+LV2.dir.x.toFixed(2),dy:+LV2.dir.y.toFixed(2),dz:+LV2.dir.z.toFixed(2),m:LV2.mode},sq:{on:SQ.on?1:0,x:+sqg.position.x.toFixed(1),y:+sqg.position.y.toFixed(1),z:+sqg.position.z.toFixed(1),dx:+SQ.dir.x.toFixed(2),dy:+SQ.dir.y.toFixed(2),dz:+SQ.dir.z.toFixed(2),m:SQ.mode},
@@ -1539,7 +1554,7 @@ function avPose(a,sw,m,dt){a.ph+=dt*(sw?4:7)*(.35+m);a.b.rotation.x+=((a.dn?-1.5
  for(let i=0;i<2;i++){const o=i*Math.PI;if(sw){a.lg[i].rotation.x=Math.sin(a.ph*1.7+o)*(.15+.5*m);a.ar[i].rotation.x=-.3+Math.sin(a.ph+o)*.8*m}else{a.lg[i].rotation.x=Math.sin(a.ph+o)*.7*m;a.ar[i].rotation.x=-Math.sin(a.ph+o)*.5*m+Math.sin(T*1.5+o)*.03}}}
 const AVI={t:new THREE.Vector3(),dn:new THREE.Vector3(0,-1,0),s0:new THREE.Vector3(),s1:new THREE.Vector3()};
 /* VR hands of other players: samples are buffered with the sender's clock and played back slightly late, so the motion is smooth even when packets are uneven */
-const HB_DELAY=.09,HS={p:[0,0,0,0,0,0],g:[0,0,0,0],q:[new THREE.Quaternion(),new THREE.Quaternion()],qa:new THREE.Quaternion(),qb:new THREE.Quaternion(),S:new THREE.Vector3(),W:new THREE.Vector3(),E:new THREE.Vector3(),D:new THREE.Vector3(),P:new THREE.Vector3(),T:new THREE.Vector3(),up:new THREE.Vector3(0,1,0),dw:new THREE.Vector3(0,0,.11)};
+const HB_DELAY=.09,HS={p:[0,0,0,0,0,0],g:[0,0,0,0],q:[new THREE.Quaternion(),new THREE.Quaternion()],qa:new THREE.Quaternion(),qb:new THREE.Quaternion(),S:new THREE.Vector3(),W:new THREE.Vector3(),E:new THREE.Vector3(),D:new THREE.Vector3(),P:new THREE.Vector3(),T:new THREE.Vector3(),up:new THREE.Vector3(0,1,0),dw:new THREE.Vector3(0,0,.05)};
 function handCurl(hd,sq,tr,left){const curl=.3+sq*.95+tr*.15;hd.userData.fingers.forEach((f,k)=>{f.rotation.x=-(curl+(k===0?tr*.5:0));f.userData.tip.rotation.x=-curl*.9});hd.userData.thumb.rotation.z=(left?1:-1)*(.1+sq*.5);if(hd.userData.mdl)fistPose(hd.userData.mdl,Math.min(1,sq*.9+tr*.3))}
 function handsEnsure(a){if(a.hl)return;const mk=left=>{const m=buildHand(left,a.skin,a.sl,1);m.visible=false;a.g.add(m);return m},sg=()=>{const m=new THREE.Mesh(AVG,a.sl);m.visible=false;m.frustumCulled=false;a.g.add(m);return m};a.hl=mk(true);a.hr=mk(false);a.ik=[[sg(),sg()],[sg(),sg()]]}
 function handsOff(a){if(!a.hl)return;a.hl.visible=a.hr.visible=false;a.ik.forEach(p=>{p[0].visible=p[1].visible=false});if(a.vh){a.vh=0;a.ar.forEach(r=>{r.visible=true})}}
@@ -1556,7 +1571,7 @@ function handsApply(a,r,q){handFeed(r,q);if(!handAt(r,performance.now())){handsO
  handsEnsure(a);a.g.updateMatrixWorld(true);if(!a.vh){a.vh=1;a.ar.forEach(x=>{x.visible=false})}
  [a.hl,a.hr].forEach((hd,i)=>{hd.visible=true;hd.position.set(HS.p[i*3],HS.p[i*3+1],HS.p[i*3+2]);hd.quaternion.copy(HS.q[i]);handCurl(hd,HS.g[i*2],HS.g[i*2+1],i===0);
   a.ar[i].getWorldPosition(HS.S);a.g.worldToLocal(HS.S);HS.W.copy(HS.dw).applyQuaternion(hd.quaternion).add(hd.position);
-  HS.D.subVectors(HS.W,HS.S);const d=HS.D.length()||.001,L=Math.max(.26,d/1.96),sd=i?1:-1;HS.D.divideScalar(d);
+  HS.D.subVectors(HS.W,HS.S);const d=HS.D.length()||.001,L=Math.max(q.al>0?q.al/2:.26,d/1.96),sd=i?1:-1;HS.D.divideScalar(d);
   HS.P.set(sd*.5,-1,.35);HS.P.addScaledVector(HS.D,-HS.P.dot(HS.D)).normalize();
   const a2=d/2,hh=Math.sqrt(Math.max(0,L*L-a2*a2));HS.E.copy(HS.S).addScaledVector(HS.D,a2).addScaledVector(HS.P,hh);
   handSeg(a.ik[i][0],HS.S,HS.E);handSeg(a.ik[i][1],HS.E,HS.W)})}
@@ -2514,7 +2529,7 @@ if(SPL.wrap)buildSplit();
 else if(SPL.role){try{R.setPixelRatio(1)}catch(e){}
  if(SPL.role==='host')setTimeout(()=>{MP.hostPending=true;if(!saves[SPL.slot]){saves[SPL.slot]={mode:SPL.mode,created:Date.now(),day:1,time:0,deepest:0,crafted:0,deaths:0};store()}start(SPL.slot)},1500);
  else{setTimeout(()=>{ST.master=0},50);const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:45%;text-align:center;color:#e4f6fb;font:18px sans-serif;z-index:60;pointer-events:none;text-shadow:0 0 6px #000';d.textContent='Player 2: waiting for player 1 to start the game...';document.body.append(d);setInterval(()=>{d.style.display=MP.joined?'none':'block';if(!MP.role&&!LD.on)mpJoin('SPLIT')},2500)}}
-const VERSION='Version 0.50.0, built-in VR hands with watch, faster sound loading, fog fix';let SIM=170,LCULL=140,FARUW=0,lcT=0;
+const VERSION='Version 0.51.0, arm length calibration with T pose timer';let SIM=170,LCULL=140,FARUW=0,lcT=0;
 let OC=1200/260;
 function surfV(x,z){const x0=Math.floor(x/OC)*OC,z0=Math.floor(z/OC)*OC,fx=(x-x0)/OC,fz=(z-z0)/OC,a=wh(x0,z0,T),b=wh(x0+OC,z0,T),d=wh(x0,z0+OC,T),e=wh(x0+OC,z0+OC,T);return fx+fz<=1?a+(b-a)*fx+(d-a)*fz:e+(b-e)*(1-fz)+(d-e)*(1-fx)}
 function lootCull(dt){lcT-=dt;if(lcT>0)return;lcT=.4;const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;loot.forEach(l=>{if(l.taken)return;const p=l.m.position;l.m.visible=Math.abs(p.x-hx)<LCULL&&Math.abs(p.z-hz)<LCULL})}
