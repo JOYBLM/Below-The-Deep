@@ -2529,7 +2529,7 @@ if(SPL.wrap)buildSplit();
 else if(SPL.role){try{R.setPixelRatio(1)}catch(e){}
  if(SPL.role==='host')setTimeout(()=>{MP.hostPending=true;if(!saves[SPL.slot]){saves[SPL.slot]={mode:SPL.mode,created:Date.now(),day:1,time:0,deepest:0,crafted:0,deaths:0};store()}start(SPL.slot)},1500);
  else{setTimeout(()=>{ST.master=0},50);const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:45%;text-align:center;color:#e4f6fb;font:18px sans-serif;z-index:60;pointer-events:none;text-shadow:0 0 6px #000';d.textContent='Player 2: waiting for player 1 to start the game...';document.body.append(d);setInterval(()=>{d.style.display=MP.joined?'none':'block';if(!MP.role&&!LD.on)mpJoin('SPLIT')},2500)}}
-const VERSION='Version 0.51.0, arm length calibration with T pose timer';let SIM=170,LCULL=140,FARUW=0,lcT=0;
+const VERSION='Version 0.51.1, cinema leviathan shot fixed';let SIM=170,LCULL=140,FARUW=0,lcT=0;
 let OC=1200/260;
 function surfV(x,z){const x0=Math.floor(x/OC)*OC,z0=Math.floor(z/OC)*OC,fx=(x-x0)/OC,fz=(z-z0)/OC,a=wh(x0,z0,T),b=wh(x0+OC,z0,T),d=wh(x0,z0+OC,T),e=wh(x0+OC,z0+OC,T);return fx+fz<=1?a+(b-a)*fx+(d-a)*fz:e+(b-e)*(1-fz)+(d-e)*(1-fx)}
 function lootCull(dt){lcT-=dt;if(lcT>0)return;lcT=.4;const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;loot.forEach(l=>{if(l.taken)return;const p=l.m.position;l.m.visible=Math.abs(p.x-hx)<LCULL&&Math.abs(p.z-hz)<LCULL})}
@@ -2742,7 +2742,7 @@ function cinemaMode(){
   cam(u){boat.updateMatrixWorld(true);const p=boat.localToWorld(V(.7,1.85,-1)),yaw=boat.rotation.y+mix(.4,-.5,u),pt=mix(.05,1.15,ez(u)),d=[-Math.sin(yaw)*Math.cos(pt),Math.sin(pt),-Math.cos(yaw)*Math.cos(pt)];return{p:[p.x,p.y,p.z],l:[p.x+d[0]*60,p.y+d[1]*60,p.z+d[2]*60],fov:64,roll:0}}}
  ];
  /* camera driver, called from world() while a shot plays */
- CIN.step=dt=>{const sh=CIN.shot;if(!sh)return;CIN.t+=dt;const u=Math.min(1,CIN.t/sh.dur);if(sh.act)sh.act(u,CIN.t,dt);const c=sh.cam(u,CIN.t,dt),e=c.p;
+ CIN.step=dt=>{const sh=CIN.shot;if(!sh)return;CIN.t+=dt;const u=Math.min(1,CIN.t/sh.dur);if(sh.act)sh.act(u,CIN.t,dt);if(CIN.lev)CIN.lev(dt);const c=sh.cam(u,CIN.t,dt),e=c.p;
   PL.x=e[0];PL.z=e[2];PL.y=e[1]-1.7;const dx=c.l[0]-e[0],dy=c.l[1]-e[1],dz=c.l[2]-e[2];PL.yaw=Math.atan2(-dx,-dz);PL.pitch=Math.atan2(dy,Math.hypot(dx,dz));
   fw.set(-Math.sin(PL.yaw)*Math.cos(PL.pitch),Math.sin(PL.pitch),-Math.cos(PL.yaw)*Math.cos(PL.pitch));PL.depth=Math.max(0,surfV(e[0],e[2])-e[1]);PL.hp=100;PL.o2=100;PL.vx=PL.vy=PL.vz=0;PL.onBoat=false;PL.helm=0;
   const f=c.fov||60;if(Math.abs(cam.fov-f)>.02){cam.fov=f;cam.updateProjectionMatrix()}CFX.roll=c.roll||0;
