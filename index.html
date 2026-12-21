@@ -1589,8 +1589,8 @@ const SUBS={
    o.g.visible=Math.hypot(o.p.x-PL.x,o.p.z-PL.z)<SIM+80;o.g.position.copy(o.p);o.g.quaternion.copy(o.q);o.g.updateMatrixWorld(true);o.g.userData.prop.rotation.z+=dt*(b.on?10+o.tv.length()*3:0)}
   for(const id in RSUB)if(!REM[id]){WG.remove(RSUB[id].g);delete RSUB[id]}},
  alignHead(o){const c=R.xr.getCamera(cam);SUBA.setFromMatrixPosition(c.matrixWorld);rig.updateMatrixWorld(true);rig.worldToLocal(SUBA);o.hoff=SUBA.clone()},
- enter(){const S=SUB;S.on=1;S.seat=0;S.hold=[0,0];S.sk=S.lv=0;S.lev=0;if(vr)SUBS.alignHead(S);S.ipi=S.iro=S.iya=S.ith=S.iup=0;S.mdx=S.mdy=S.rdx=S.tth=0;PL.helm=0;PL.vx=PL.vy=PL.vz=0;SUBS.engine(true);SUBS.hud(true);toast(vr?'Grab the yoke or the stick with a grip. Left lever and triggers: throttle. Thumbstick: rudder and up/down.':coarse?'Stick: pitch and turn. Slider on the left: throttle (clicks at 0, top is boost). Drag the right side to roll. Get out leaves the sub.':'W/S throttle, A/D roll, mouse steers, Space/Shift up/down, Q boost, X patch hull (iron), F get out.')},
- exit(){const S=SUB;S.on=0;SUBS.hud(false);SUBS.engine(false);SUBS.untilt();veilSet(0,0);PL.x=S.p.x;PL.z=S.p.z;PL.y=S.p.y+1.3;PL.vx=PL.vy=PL.vz=0;PL.pitch=0;toast('You leave the mini-sub.')},
+ enter(){const S=SUB;S.on=1;S.seat=0;S.hold=[0,0];S.sk=S.lv=0;S.lev=0;if(vr)SUBS.alignHead(S);S.ipi=S.iro=S.iya=S.ith=S.iup=0;S.mdx=S.mdy=S.rdx=S.tth=0;S.air=0;PL.helm=0;PL.vx=PL.vy=PL.vz=0;SUBS.engine(true);SUBS.hud(true);toast(vr?'Grab the yoke or the stick with a grip. Left lever and triggers: throttle. Thumbstick: rudder and up/down.':coarse?'Stick: pitch and turn. Slider on the right: throttle (clicks at 0, top is boost). Drag the right side to roll. Get out leaves the sub.':'W/S throttle, A/D roll, mouse steers, Space/Shift up/down, Q boost, X patch hull (iron), F get out.')},
+ exit(){const S=SUB;if(S.air){S.air=0;S.v.set(0,0,0);S.p.y=Math.min(S.p.y,surfV(S.p.x,S.p.z)-.35)}S.on=0;SUBS.hud(false);SUBS.engine(false);SUBS.untilt();veilSet(0,0);PL.x=S.p.x;PL.z=S.p.z;PL.y=S.p.y+1.3;PL.vx=PL.vy=PL.vz=0;PL.pitch=0;toast('You leave the mini-sub.')},
  hit(d,by){PL.flash=1;PL.jolt=Math.min(3,(PL.jolt||0)+d*.08);snd('hurt');SUBS.hullHit(d);return true},
  hud(on){subhud.style.display=on&&!vr?'block':'none';const t=$('sthr');if(t)t.style.display=on&&coarse&&!vr?'block':'none'},
  engine(on){const S=SUB;if(!AC)return;if(on&&!S.snd){const o1=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o1.type='sawtooth';o2.type='sine';o1.frequency.value=46;o2.frequency.value=92;f.type='lowpass';f.frequency.value=260;g.gain.value=0;o1.connect(f);o2.connect(f);f.connect(g);g.connect(AM||AC.destination);o1.start();o2.start();S.snd={o1,o2,g}}
@@ -1628,14 +1628,20 @@ function subStep(dt){const S=SUB,lvl=vcomf()===2;let pi=S.ipi,ro=S.iro,ya=S.iya;
  if(lvl){SUBF.set(0,0,-1).applyQuaternion(S.q);let yaw=Math.atan2(-SUBF.x,-SUBF.z),pit=Math.asin(cl(SUBF.y,-1,1));yaw+=S.wy*dt;pit=cl(pit+S.wx*dt,-.85,.85);S.q.setFromEuler(SUBE.set(pit,yaw,S.wy*.35,'YXZ'))}
  else{S.q.multiply(SUBQ.setFromAxisAngle(SUBX,S.wx*dt)).multiply(SUBQ.setFromAxisAngle(SUBY,S.wy*dt)).multiply(SUBQ.setFromAxisAngle(SUBZ,S.wz*dt)).normalize()}
  SUBF.set(0,0,-1).applyQuaternion(S.q);SUBU.set(0,1,0).applyQuaternion(S.q);
- const pw=S.en>0&&!S.wreck;if(pw){S.v.addScaledVector(SUBF,S.ith*(S.boost?16:9)*dt);S.v.addScaledVector(SUBU,S.iup*3.5*dt);S.en=Math.max(0,S.en-(Math.abs(S.ith)*(S.boost?2.4:1)*.32+Math.abs(S.iup)*.1+.02)*dt)}
- const vf=S.v.dot(SUBF);SUBA.copy(S.v).addScaledVector(SUBF,-vf);S.v.copy(SUBF).multiplyScalar(vf*Math.exp(-dt*.5)).addScaledVector(SUBA,Math.exp(-dt*2.2));
- const mx=S.boost?18:11,sp=S.v.length();if(sp>mx)S.v.multiplyScalar(mx/sp);
+ const pw=S.en>0&&!S.wreck;if(pw&&!S.air){S.v.addScaledVector(SUBF,S.ith*(S.boost?16:9)*dt);S.v.addScaledVector(SUBU,S.iup*3.5*dt);S.en=Math.max(0,S.en-(Math.abs(S.ith)*(S.boost?2.4:1)*.32+Math.abs(S.iup)*.1+.02)*dt)}
+ let sp;
+ if(S.air){/* airborne: no thrust, just gravity and a little air drag; the nose slowly follows the flight path */
+  S.v.y-=11*dt;S.v.multiplyScalar(Math.exp(-dt*.05));sp=S.v.length();if(sp>40)S.v.multiplyScalar(40/sp);
+  if(!lvl&&sp>2.5){SUBA.copy(S.v).multiplyScalar(1/sp);SUBQ1.setFromUnitVectors(SUBF,SUBA);S.q.premultiply(SUBQ0.identity().slerp(SUBQ1,Math.min(1,dt*1.3)))}}
+ else{const vf=S.v.dot(SUBF);SUBA.copy(S.v).addScaledVector(SUBF,-vf);S.v.copy(SUBF).multiplyScalar(vf*Math.exp(-dt*.5)).addScaledVector(SUBA,Math.exp(-dt*2.2));
+  const mx=S.boost?18:11;sp=S.v.length();if(sp>mx)S.v.multiplyScalar(mx/sp)}
  const p0=SUBB.copy(S.p),sp0=sp;S.p.addScaledVector(S.v,dt);
- const surf=surfV(S.p.x,S.p.z),top=surf-.35;if(S.p.y>top){S.p.y=top;if(S.v.y>0)S.v.y*=.2}
+ const surf=surfV(S.p.x,S.p.z),top=surf-.35;
+ if(!S.air){if(S.p.y>top){if(S.v.y>5&&!S.wreck){S.air=1;S.airT=0;subSplash(S.p.x,surf,S.p.z,S.v.y/8)}else{S.p.y=top;if(S.v.y>0)S.v.y*=.2}}}
+ else{S.airT+=dt;if(S.p.y<=top&&S.airT>.2){const imp=S.v.length();S.air=0;subSplash(S.p.x,surf,S.p.z,imp/7);S.v.multiplyScalar(.5);S.p.y=top}}
  const ih=islandH(S.p.x,S.p.z),gh=Math.max(sbH(S.p.x,S.p.z),ih>-1e8?ih:-1e9)+1;
  const hitFx=(imp)=>{if(imp>3.2&&performance.now()-(S.lastHit||0)>600){S.lastHit=performance.now();const dmg=(imp-3.2)*5;S.hp=Math.max(0,S.hp-dmg);PL.jolt=Math.min(3,(PL.jolt||0)+imp*.2);snd(imp>6?'boom':'scrape');if(S.hp<=0){S.hp=0;S.wreck=1;toast('The mini-sub is wrecked! Repair it with 3 iron and 2 cable.');SUBS.exit()}}};
- if(S.p.y<gh){const imp=Math.max(0,-S.v.y);S.p.y=gh;if(S.v.y<0)S.v.y=-S.v.y*.15;S.v.x*=.85;S.v.z*=.85;hitFx(imp)}
+ if(S.p.y<gh){const imp=Math.max(0,-S.v.y);S.air=0;S.p.y=gh;if(S.v.y<0)S.v.y=-S.v.y*.15;S.v.x*=.85;S.v.z*=.85;hitFx(imp)}
  SUBA.copy(S.p).addScaledVector(SUBF,1.9);const gn=Math.max(sbH(SUBA.x,SUBA.z),islandH(SUBA.x,SUBA.z)>-1e8?islandH(SUBA.x,SUBA.z):-1e9)+.7;if(SUBA.y<gn){S.p.y+=gn-SUBA.y;S.v.multiplyScalar(.9);hitFx(Math.max(0,S.v.dot(SUBF))*.6+1)}
  // formations (boulders, spires) and the wreck / boat colliders
  if(FORM.pushP(S.p,1.1)){const imp=sp0;S.v.multiplyScalar(.4);hitFx(imp*.8)}
@@ -2239,12 +2245,18 @@ function ambTick(dt){if(scr!=='play')return;const hid=cr2(),P=eye(),swim=PL.dept
 /* ---------- Biome signatures: the things that make each biome feel different ----------
    Kelp Forest: the stalks tug at you and a lurker waits among them. Coral Gardens: colourful shoals circle the reef. */
 const SIG={slow:1,lt:30,w:[0,0,0,0,0,0],t:[0,0,0,0,0,0],fn:90},SIGO=new THREE.Object3D(),SIGC=new THREE.Color(),SIGH=(i,j,k)=>{const x=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return x-Math.floor(x)},
- SIGO2=new THREE.Object3D(),SIGA={on:0,t:0,cx:0,cz:0,dx:1,dz:0,y:0,g:(()=>{const g=new THREE.Group();g.visible=false;for(let i=0;i<14;i++){const e=i<2,l=glow(e?0xffd890:0x5fb8d8,e?2.4:1.5);l.material.opacity=0;g.add(l)}WG.add(g);return g})()},
+ SIGO2=new THREE.Object3D(),SIGZ={heat:0,cold:0,hs:0,ic:3},SIGT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.3,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})(),
+ SIGE=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(180*3).fill(-9999),3));const p=new THREE.Points(g,new THREE.PointsMaterial({size:.6,map:SIGT,color:0xff8a3a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.9}));p.frustumCulled=false;WG.add(p);return p})(),
+ SIGI=(()=>{const n=160,g=new THREE.BufferGeometry(),pos=new Float32Array(n*3),B=[];for(let i=0;i<n;i++)B.push([Math.random()*28,Math.random()*28,Math.random()*28,(Math.random()-.5)*.8,.15+Math.random()*.35,(Math.random()-.5)*.8]);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setDrawRange(0,0);const p=new THREE.Points(g,new THREE.PointsMaterial({size:.4,map:SIGT,color:0xcfeaff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.85}));p.frustumCulled=false;p.userData.B=B;WG.add(p);return p})(),
+ SIGA={on:0,t:0,cx:0,cz:0,dx:1,dz:0,y:0,g:(()=>{const g=new THREE.Group();g.visible=false;for(let i=0;i<14;i++){const e=i<2,l=glow(e?0xffd890:0x5fb8d8,e?2.4:1.5);l.material.opacity=0;g.add(l)}WG.add(g);return g})()},
  SIGR={ph:0,t:20,wt:0,rocks:[],m:(()=>{const m=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.6,0),mt(0x5a5044,1),10);m.frustumCulled=false;m.count=0;WG.add(m);return m})()},
  sigFish=(()=>{const g=new THREE.ConeGeometry(.1,.45,5);g.rotateX(Math.PI/2);const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0xffffff}),SIG.fn);m.frustumCulled=false;SIGO.scale.setScalar(0);SIGO.updateMatrix();for(let i=0;i<SIG.fn;i++){m.setMatrixAt(i,SIGO.matrix);m.setColorAt(i,SIGC.setHex(0xffffff))}WG.add(m);return m})();
 function rumble(len){if(!AC||!SG||window.btdHold)return;const sr=AC.sampleRate,n=Math.floor(sr*len),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=110;const g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9,t+.6);g.gain.linearRampToValueAtTime(0,t+len);s.connect(f);f.connect(g);g.connect(SG);s.start(t)}
 function moan(pf,pl){if(!AC||!SG||window.btdHold)return;const t=AC.currentTime,L=pl||4.2,o=AC.createOscillator(),o2=AC.createOscillator(),lfo=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain(),g2=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null,f0=pf||96+Math.random()*30;o.type='sine';o2.type='triangle';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.72,t+L);o2.frequency.setValueAtTime(f0*1.498,t);o2.frequency.exponentialRampToValueAtTime(f0*1.498*.72,t+L);lfo.frequency.value=4.6;lg.gain.value=3.5;lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+1.2);g.gain.linearRampToValueAtTime(0,t+L);g2.gain.value=.4;o.connect(g);o2.connect(g2);g2.connect(g);if(pn){pn.pan.value=Math.random()*1.6-.8;g.connect(pn);pn.connect(SG)}else g.connect(SG);[o,o2,lfo].forEach(x=>{x.start(t);x.stop(t+L+.1)})}
 function thump(v){if(!AC||!SG||window.btdHold)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(50,t);o.frequency.exponentialRampToValueAtTime(28,t+.55);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5*v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g);g.connect(SG);o.start(t);o.stop(t+.75)}
+function hiss(v){if(!AC||!SG||window.btdHold)return;const n=Math.floor(AC.sampleRate*.5),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=3500;const g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.12);g.gain.linearRampToValueAtTime(0,t+.5);s.connect(f);f.connect(g);g.connect(SG);s.start(t)}
+function crack(){if(!AC||!SG||window.btdHold)return;const t=AC.currentTime;for(let k=0;k<4;k++){const n=Math.floor(AC.sampleRate*.04),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=2500;const g=AC.createGain();g.gain.value=.25;s.connect(f);f.connect(g);g.connect(SG);s.start(t+k*(.05+Math.random()*.12))}
+ const o=AC.createOscillator(),g=AC.createGain(),f0=1200+Math.random()*900;o.type='sine';o.frequency.value=f0;g.gain.setValueAtTime(0,t+.1);g.gain.linearRampToValueAtTime(.04,t+.12);g.gain.exponentialRampToValueAtTime(.0005,t+1.8);o.connect(g);g.connect(SG);o.start(t+.1);o.stop(t+1.9)}
 function chime(f,v){if(!AC||!SG||window.btdHold)return;const t=AC.currentTime,o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain();o.type='sine';o2.type='triangle';o.frequency.value=f;o2.frequency.value=f*2.01;g2.gain.value=.25;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0008,t+1.8);o.connect(g);o2.connect(g2);g2.connect(g);g.connect(SG);o.start(t);o2.start(t);o.stop(t+1.9);o2.stop(t+1.9)}
 function sigTick(dt){
  if(scr!=='play')return;const o=SIG.w;bioW(PL.x,PL.z,o);
@@ -2276,6 +2288,23 @@ const swim=PL.depth>1.5&&!SUB.on&&!RIDE.on;
   if(A.on){A.t+=dt;const fade=Math.max(0,Math.min(1,A.t/3,(28-A.t)/3)),head=-70+A.t*5;
    A.g.children.forEach((l,i)=>{const al=head-(i<2?0:(i-1)*2.8),pe=i===0?-1.4:i===1?1.4:0;const px=A.cx+A.dx*al-A.dz*pe,pz=A.cz+A.dz*al+A.dx*pe;l.position.set(px,Math.max(A.y+Math.sin(i*.5+T)*1.2,sbH(px,pz)+3),pz);l.material.opacity=fade*(i<2?1:.55)});
    if(A.t>28){A.on=0;A.g.visible=false}}}
+ /* thermal vents erupt every so often (rumble, swelling glow, a rain of embers, a wider scalding zone); the ice temple chills you and glitters */
+ {const Z=SIGZ,und=PL.depth>.15&&scr==='play';let heat=0,near=1e9;const ea=SIGE.geometry.attributes.position.array;
+  VNT.forEach((v,i)=>{const d=Math.hypot(PL.x-v.x,PL.z-v.z),hy=PL.y-v.y;near=Math.min(near,d);
+   if(v.ep===undefined){v.ep=8+i*9;v.ph=0;v.er=0}
+   v.ep-=dt;if(v.ph===0&&v.ep<=0){v.ph=1;v.ep=2.5;if(d<90)rumble(2.6)}else if(v.ph===1&&v.ep<=0){v.ph=2;v.ep=5;SIG.erupts=(SIG.erupts||0)+1;if(d<90)thump(1)}else if(v.ph===2&&v.ep<=0){v.ph=0;v.ep=18+Math.random()*14}
+   v.er+=((v.ph===1?.35:v.ph===2?1:0)-v.er)*Math.min(1,dt*(v.ph===2?3:1.5));
+   const gl=v.g.children[4];if(gl)gl.scale.set(5+9*v.er,5+9*v.er,1);
+   const R=v.ph===2?11:7;if(hy>-3&&hy<24)heat=Math.max(heat,Math.max(0,Math.min(1,(R*2.6-d)/(R*1.6))));
+   for(let k=0;k<60;k++){const t=((T*(.28+.5*v.er)+k*.0167+i*.31)%1),a=k*2.399+i,r=(1+t*(1.2+v.er*3))*.6,o3=(i*60+k)*3;if(d>120){ea[o3+1]=-9999;continue}ea[o3]=v.x+Math.cos(a)*r;ea[o3+1]=v.y+1.5+t*(20+v.er*6);ea[o3+2]=v.z+Math.sin(a)*r}});
+  SIGE.geometry.attributes.position.needsUpdate=true;
+  Z.hs-=dt;if(Z.hs<=0&&near<30){Z.hs=.6;hiss(.05*(1-near/30))}
+  Z.heat+=((und?heat:0)-Z.heat)*Math.min(1,dt*3);
+  const dI=Math.hypot(PL.x-ICE.x,PL.z-ICE.z),suit=gearOf().suit>=1,c=und?Math.max(0,Math.min(1,(ICE.r+30-dI)/50)):0;
+  Z.cold+=((c*(suit?.35:1))-Z.cold)*Math.min(1,dt*2);
+  if(c>0&&!suit&&PL.mode!=='creative'){SIG.slow*=1-.3*c;PL.jolt=Math.max(PL.jolt||0,.2*c)}
+  Z.ic-=dt;if(c>.3&&Z.ic<=0){Z.ic=4+Math.random()*7;crack()}
+  const ia=SIGI.geometry.attributes.position.array,B=SIGI.userData.B;if(c>.05){for(let k=0;k<160;k++){const b=B[k];ia[k*3]=PL.x+(((b[0]+T*b[3])%28)+28)%28-14;ia[k*3+1]=PL.y+(((b[1]+T*b[4])%28)+28)%28-14;ia[k*3+2]=PL.z+(((b[2]+T*b[5])%28)+28)%28-14}SIGI.geometry.attributes.position.needsUpdate=true;SIGI.geometry.setDrawRange(0,160)}else SIGI.geometry.setDrawRange(0,0)}
  /* coral shoals: ten fish per school circle a spot above the reef, nine school slots around the player */
  const m=sigFish,cs=40,ci=Math.floor(PL.x/cs),cj=Math.floor(PL.z/cs);let any=false;
  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const i=ci+di,j=cj+dj,sl=((dj+1)*3+di+1)*10,x=(i+.2+.6*SIGH(i,j,1))*cs,z=(j+.2+.6*SIGH(i,j,2))*cs;bioW(x,z,SIG.t);const on=SIG.t[3]>.45&&PL.depth>1.5;
@@ -2346,10 +2375,10 @@ const VNT=VENTS.map(v=>{const g=new THREE.Group(),y=sbH(v[0],v[1]),mound=new THR
  for(let i=0;i<16;i++){const a=i*2.4,r=ICE.r*(.2+.8*((i*37)%100)/100),hg=5+((i*53)%100)/100*16,H=hg*2.4,b=new THREE.Mesh(new THREE.ConeGeometry(4+hg*.25,H,6),im);b.position.set(ICE.x+Math.cos(a)*r,hg-H/2,ICE.z+Math.sin(a)*r);b.rotation.y=i;G.add(b)}
  for(let i=0;i<12;i++){const a=i*1.7+.5,r=ICE.r*(((i*29)%100)/100),f=new THREE.Mesh(new THREE.CylinderGeometry(6+(i%4)*2,6+(i%4)*2,.5,10),im);f.position.set(ICE.x+Math.cos(a)*r,.05,ICE.z+Math.sin(a)*r);G.add(f)}WG.add(G);
  for(let i=0;i<4;i++){const x=ICE.x+Math.cos(i*1.6)*50,z=ICE.z+Math.sin(i*1.6)*50;addLoot(i<3?'scrap':'battery',new THREE.Vector3(x,sbH(x,z)+.35,z))}}
-function zoneTick(dt){VNT.forEach(v=>{v.g.visible=Math.hypot(v.x-PL.x,v.z-PL.z)<SIM+80;v.g.children.forEach(c=>{if(c.userData.i!==undefined){const q=1+.1*Math.sin(T*1.5+c.userData.i);c.scale.set(q,1,q)}})});
+function zoneTick(dt){VNT.forEach(v=>{v.g.visible=Math.hypot(v.x-PL.x,v.z-PL.z)<SIM+80;v.g.children.forEach(c=>{if(c.userData.i!==undefined){const q=1+.1*Math.sin(T*1.5+c.userData.i);c.scale.set(q,1+(v.er||0)*.9,q)}})});
  if(scr!=='play'||PL.mode==='creative'||PL.depth<.15)return;let by='';
  if(Math.hypot(PL.x-ICE.x,PL.z-ICE.z)<ICE.r+30&&!(gearOf().suit>=1)){ZA+=.9*dt;by='The icy water killed you.';if(!(ZW&1)){ZW|=1;toast('The water here is freezing. A suit protects you.')}}
- VNT.forEach(v=>{const d=Math.hypot(PL.x-v.x,PL.z-v.z),hy=PL.y-v.y;if(d<14&&hy>0&&hy<26&&!(ZW&2)){ZW|=2;toast('The water here is scalding.')}if(d<7&&hy>0&&hy<22){ZA+=5*dt;by='The hot vent cooked you.'}});
+ VNT.forEach(v=>{const d=Math.hypot(PL.x-v.x,PL.z-v.z),hy=PL.y-v.y;if(d<14&&hy>0&&hy<26&&!(ZW&2)){ZW|=2;toast('The water here is scalding.')}if(d<(v.ph===2?11:7)&&hy>0&&hy<22){ZA+=5*dt;by='The hot vent cooked you.'}});
  if(ZA>=2){hurt(ZA,by);ZA=0}}
 /* ---------- Story: acts, radio messages, found logs and four endings ---------- */
 const N0=NOTES.length;
@@ -2547,7 +2576,7 @@ function tutTick(dt){if(scr!=='play'||PL.mode==='creative'||ST.hints===false)ret
  if((s.got&&s.got.scrap>=3)||haveN('scrap')>=3)hint('craft','Stand next to the workbench on the boat and press '+(kb?kname(kcur('KeyE')):'Interact')+' to craft tools.');
  {const c=curObj();if(c){if(TUTO.id!==c.id){TUTO.id=c.id;TUTO.t=0}TUTO.t++;if((vr||coarse)&&(TUTO.t===40||TUTO.t%180===0))toast('Objective: '+c.t+'. '+c.h)}}}
 /* ---------- Phone: throttle slider for the mini-sub (stays where you leave it, clicks into 0) ---------- */
-{const st=document.createElement('style');st.textContent='#sthr{position:fixed;left:10px;bottom:100px;width:58px;height:190px;z-index:31;display:none;touch-action:none;border-radius:16px;border:2px solid rgba(160,220,255,.55);background:rgba(2,12,20,.5);overflow:hidden}#sthr .fl{position:absolute;left:0;right:0;bottom:0;background:rgba(95,180,230,.45)}#sthr .bz{position:absolute;left:0;right:0;top:0;height:8%;background:rgba(255,150,60,.4)}#sthr .z0{position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.85);bottom:33.33%}#sthr .hd{position:absolute;left:4px;right:4px;height:16px;margin-top:-8px;border-radius:8px;background:#e4f6fb;box-shadow:0 0 8px rgba(160,220,255,.8)}#sthr .lb{position:absolute;left:0;right:0;top:10%;text-align:center;font:11px system-ui,sans-serif;color:#dff3ff;opacity:.8;pointer-events:none}';document.head.append(st);
+{const st=document.createElement('style');st.textContent='#sthr{position:fixed;right:12px;bottom:150px;width:58px;height:150px;z-index:31;display:none;touch-action:none;border-radius:16px;border:2px solid rgba(160,220,255,.55);background:rgba(2,12,20,.5);overflow:hidden}#sthr .fl{position:absolute;left:0;right:0;bottom:0;background:rgba(95,180,230,.45)}#sthr .bz{position:absolute;left:0;right:0;top:0;height:8%;background:rgba(255,150,60,.4)}#sthr .z0{position:absolute;left:0;right:0;height:2px;background:rgba(255,255,255,.85);bottom:33.33%}#sthr .hd{position:absolute;left:4px;right:4px;height:16px;margin-top:-8px;border-radius:8px;background:#e4f6fb;box-shadow:0 0 8px rgba(160,220,255,.8)}#sthr .lb{position:absolute;left:0;right:0;top:10%;text-align:center;font:11px system-ui,sans-serif;color:#dff3ff;opacity:.8;pointer-events:none}';document.head.append(st);
  const e=document.createElement('div');e.id='sthr';e.innerHTML='<div class="fl"></div><div class="bz"></div><div class="z0"></div><div class="hd"></div><div class="lb">GAS</div>';document.body.append(e);
  const hd=e.querySelector('.hd'),fl=e.querySelector('.fl'),DZ=.06;let id=null,y0=0,v0=0,raw=0;
  const show=()=>{const v=SUB.tth,t=(v+.5)/1.5;hd.style.top=(1-t)*100+'%';fl.style.height=t*100+'%';fl.style.background=v>.96?'rgba(255,150,60,.55)':v<0?'rgba(255,120,120,.4)':'rgba(95,180,230,.45)'};
@@ -2561,7 +2590,7 @@ function tutTick(dt){if(scr!=='play'||PL.mode==='creative'||ST.hints===false)ret
  const b=document.createElement('div');b.id='joyb';b.innerHTML='<div id="joyk"></div>';document.body.append(b);const k=b.firstChild;
  setInterval(()=>{const on=coarse&&(scr==='play'||scr==='cut');b.style.display=on?'block':'none';if(!on)return;
   if(tk.m!=null){b.style.left=tk.sx+'px';b.style.top=tk.sy+'px';b.style.opacity=.9;const l=Math.hypot(tk.mx,tk.my)||1,f=Math.min(1,l)*40;k.style.transform='translate('+(tk.mx/l*f)+'px,'+(tk.my/l*f)+'px)'}
-  else{b.style.left=(SUB.on?'150px':'96px');b.style.top=(innerHeight-110)+'px';b.style.opacity=.4;k.style.transform='none'}},33)}
+  else{b.style.left='96px';b.style.top=(innerHeight-110)+'px';b.style.opacity=.4;k.style.transform='none'}},33)}
 /* ---------- Look and feel: floating particles, god rays, music that follows the danger ---------- */
 const SNOW=(()=>{const n=3000,a=new Float32Array(n*3),sz=new Float32Array(n),ph=new Float32Array(n),tn=new Float32Array(n);for(let i=0;i<n*3;i++)a[i]=(Math.random()-.5)*28;for(let i=0;i<n;i++){const r=Math.random();sz[i]=r<.82?.5+Math.random()*.7:r<.97?1.3+Math.random()*1.1:2.4+Math.random()*1.6;ph[i]=Math.random()*6.28;tn[i]=Math.random()<.07?1:0}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));g.setAttribute('aSize',new THREE.BufferAttribute(sz,1));g.setAttribute('aPh',new THREE.BufferAttribute(ph,1));g.setAttribute('aTint',new THREE.BufferAttribute(tn,1));
@@ -2608,6 +2637,10 @@ const FXS={sub:undefined,py:undefined,cd:0,ab:0,vt:0,dt:0,fb:0,px:undefined,pz:u
 function exhale(n){if(!(GFXC||QUAL.high).snow)return;cam.getWorldPosition(FXV);cam.getWorldDirection(FXD);const x=FXV.x+FXD.x*.3,y=FXV.y-.12+FXD.y*.3,z=FXV.z+FXD.z*.3;for(let i=0;i<n;i++)BUB.emit(x+(Math.random()-.5)*.08,y+Math.random()*.1,z+(Math.random()-.5)*.08,(Math.random()-.5)*.2,.1,(Math.random()-.5)*.2,.015+Math.random()*.04,0,9)}
 function splashFx(x,sf,z,str,into){BUB.ring(x,z,Math.max(.7,Math.min(1.6,str*.7)));const n=Math.round(10+str*10);for(let i=0;i<n;i++){const a=Math.random()*6.28,r=Math.random()*.5,sp=.8+Math.random()*1.6*str;BUB.emit(x+Math.cos(a)*r,sf+.05,z+Math.sin(a)*r,Math.cos(a)*sp*.5,2.2+Math.random()*2.4*str,Math.sin(a)*sp*.5,.02+Math.random()*.03,1,1.4)}
  if(into){const nb=Math.round(14+str*14);for(let i=0;i<nb;i++)BUB.emit(x+(Math.random()-.5)*.9,sf-.2-Math.random()*1.2,z+(Math.random()-.5)*.9,(Math.random()-.5)*.5,.2+Math.random()*.6,(Math.random()-.5)*.5,.02+Math.random()*.06,0,10)}}
+function subSplash(x,sf,z,str){const s=Math.min(2.4,Math.max(.5,str));splashFx(x,sf,z,s*1.6,true);
+ const n=Math.round(40+s*45);for(let i=0;i<n;i++){const a=Math.random()*6.28,r=Math.random()*1.4,sp=1+Math.random()*3.2*s;BUB.emit(x+Math.cos(a)*r,sf+.1,z+Math.sin(a)*r,Math.cos(a)*sp*.7,3.5+Math.random()*5.5*s,Math.sin(a)*sp*.7,.04+Math.random()*.06,1,2.6)}
+ for(let i=0;i<Math.round(14*s);i++){const a=Math.random()*6.28,sp=.4+Math.random()*1.2;BUB.emit(x+Math.cos(a)*.6,sf+.2,z+Math.sin(a)*.6,Math.cos(a)*sp,7+Math.random()*7*s,Math.sin(a)*sp,.05+Math.random()*.05,1,3)}
+ snd('splash',{x,y:sf,z});setTimeout(()=>snd('splash',{x,y:sf,z}),140);PL.jolt=Math.min(3,(PL.jolt||0)+.5*s)}
 function fxTick(dt){const G=GFXC||QUAL.high;cam.getWorldPosition(wp);const sf=surfV(wp.x,wp.z),dep=sf-wp.y,und=dep>.4;SNOW.visible=und&&G.snow>0;
  const pxs=Math.max(300,(R.xr.isPresenting?1000:R.domElement.height)*.5*cam.projectionMatrix.elements[5]);SNOW.material.uniforms.uS.value=BUB.u.uS.value=pxs;
  if(SNOW.visible){const U2=SNOW.material.uniforms;U2.uT.value=T;U2.uO.value=cl(.85+dep/80,.85,1.25);U2.uD.value=cl((dep-20)/60,0,1);U2.uLg.value=headL.intensity>1.2?1:.35;SNOW.position.copy(wp);const a=SNOW.geometry.attributes.position.array,S2=SNOW.geometry.attributes.aSize.array,n=Math.min(3000,G.snow),dx=SNP?wp.x-SNP.x:0,dy=SNP?wp.y-SNP.y:0,dz=SNP?wp.z-SNP.z:0,w=v=>((v+14)%28+28)%28-14,cx=Math.sin(T*.07)*.12,cz=Math.cos(T*.05)*.12;
@@ -2626,7 +2659,7 @@ function fxTick(dt){const G=GFXC||QUAL.high;cam.getWorldPosition(wp);const sf=su
  if(G.snow>0){const sp2=FXS.px!==undefined?Math.hypot(wp.x-FXS.px,wp.z-FXS.pz)/Math.max(dt,.001):0;FXS.px=wp.x;FXS.pz=wp.z;FXS.ps+=((sp2<30?sp2:FXS.ps)-FXS.ps)*Math.min(1,dt*5);FXS.dt-=dt;
   if(und&&FXS.dt<=0&&FXS.ps>1.1){const gy=sbH(wp.x,wp.z);if(wp.y-gy<2.4){FXS.dt=.1;for(let k=0;k<2;k++)BUB.emit(wp.x+(Math.random()-.5)*.5,gy+.15,wp.z+(Math.random()-.5)*.5,(Math.random()-.5)*.3,.15+Math.random()*.2,(Math.random()-.5)*.3,.25+Math.random()*.2,2,2.4)}}
   FXS.fb-=dt;if(FXS.fb<=0&&Math.abs(BT.v)>.8&&Math.hypot(BT.x-wp.x,BT.z-wp.z)<120){FXS.fb=.12;const hx=-Math.sin(BT.yaw),hz=-Math.cos(BT.yaw);for(const sd of[-1,1])BUB.emit(BT.x-hx*3.2-hz*sd*.9,0,BT.z-hz*3.2+hx*sd*.9,-hz*sd*.25,0,hx*sd*.25,.5,3,2.4)}}
- {const on2=!vr&&ST.cfx!==0&&scr==='play';LENS.tick(on2?dt:-1);let vo=0;if(on2){const lo=cl((40-PL.o2)/40,0,1),dv=cl((dep-30)/130,0,.4),hl=cl((35-PL.hp)/35,0,1);vo=Math.max(dv,lo*(.55+.35*Math.sin(T*(3+lo*4))),hl*(.5+.4*Math.sin(T*5)))}const red=PL.hp<35?1:0;if(LENS.red!==red){LENS.red=red;LENS.vg.style.setProperty('--vgc',red?'rgba(60,0,0,.9)':'rgba(0,8,16,.85)')}LENS.vg.style.opacity=vo.toFixed(3)}
+ {const on2=!vr&&ST.cfx!==0&&scr==='play';LENS.tick(on2?dt:-1);let vo=0;if(on2){const lo=cl((40-PL.o2)/40,0,1),dv=cl((dep-30)/130,0,.4),hl=cl((35-PL.hp)/35,0,1);vo=Math.max(dv,lo*(.55+.35*Math.sin(T*(3+lo*4))),hl*(.5+.4*Math.sin(T*5)))}const hz=(typeof SIGZ==='object'&&on2)?SIGZ:{heat:0,cold:0};vo=Math.max(vo,hz.heat*.75,hz.cold*.6);const red=PL.hp<35?1:hz.heat>.05?2:hz.cold>.05?3:0;if(LENS.red!==red){LENS.red=red;LENS.vg.style.setProperty('--vgc',['rgba(0,8,16,.85)','rgba(60,0,0,.9)','rgba(170,45,0,.9)','rgba(170,215,240,.88)'][red])}LENS.vg.style.opacity=vo.toFixed(3)}
  BUB.tick(dt)}
 /* extreme graphics: eyes in the dark that vanish when you look at them */
 const EYES=Array.from({length:8},()=>{const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xff3a2a,fog:false,transparent:true,opacity:0});[-.22,.22].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),m);e.position.x=x;g.add(e)});g.visible=false;g.userData={t:0,m};WG.add(g);return g});
@@ -2931,7 +2964,7 @@ if(SPL.wrap)buildSplit();
 else if(SPL.role){try{R.setPixelRatio(1)}catch(e){}
  if(SPL.role==='host')setTimeout(()=>{MP.hostPending=true;if(!saves[SPL.slot]){saves[SPL.slot]={mode:SPL.mode,created:Date.now(),day:1,time:0,deepest:0,crafted:0,deaths:0};store()}start(SPL.slot)},1500);
  else{setTimeout(()=>{ST.master=0},50);const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:45%;text-align:center;color:#e4f6fb;font:18px sans-serif;z-index:60;pointer-events:none;text-shadow:0 0 6px #000';d.textContent='Player 2: waiting for player 1 to start the game...';document.body.append(d);setInterval(()=>{d.style.display=MP.joined?'none':'block';if(!MP.role&&!LD.on)mpJoin('SPLIT')},2500)}}
-const VERSION='Version 0.70.0, Abyss Trench signature: the deep pulse and the giant in the dark';let SIM=170,LCULL=140,FARUW=0,lcT=0;
+const VERSION='Version 0.72.0, phone throttle on the right, mini-sub can jump out of the water';let SIM=170,LCULL=140,FARUW=0,lcT=0;
 let OC=1200/260;
 function surfV(x,z){const x0=Math.floor(x/OC)*OC,z0=Math.floor(z/OC)*OC,fx=(x-x0)/OC,fz=(z-z0)/OC,a=wh(x0,z0,T),b=wh(x0+OC,z0,T),d=wh(x0,z0+OC,T),e=wh(x0+OC,z0+OC,T);return fx+fz<=1?a+(b-a)*fx+(d-a)*fz:e+(b-e)*(1-fz)+(d-e)*(1-fx)}
 function lootCull(dt){lcT-=dt;if(lcT>0)return;lcT=.4;const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;loot.forEach(l=>{if(l.taken)return;const p=l.m.position;l.m.visible=Math.abs(p.x-hx)<LCULL&&Math.abs(p.z-hz)<LCULL})}
