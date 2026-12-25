@@ -864,17 +864,33 @@ BC.end=function(silent){
   if(BC.sv){const sv=BC.sv;WT=sv.wt;CON.frozen=sv.frozen;Object.assign(PL,sv.pl);cam.fov=sv.fov;cam.updateProjectionMatrix();CFX.roll=0;BC.sv=null}
  }catch(e){console.error(e)}
  if(wasOn||silent){if(!SUB.inited||!SUB.has)SUBS.spawn(true);if(!silent)toast('Your mini-sub is ready, moored next to the boat. Swim to it and get in.')}};
-/* ---------- VR camera tablet: a floating tablet you can grab, with a live preview, five camera views and photos ---------- */
-const CAMX={on:false,view:'first',rt:null,rtP:null,cam:null,tab:null,ui:null,uix:null,uit:null,pv:null,av:null,local:new THREE.Vector3(-.3,-.15,-.5),hold:-1,off:new THREE.Vector3(),hv:[-1,-1],pt:0,flash:0,shots:[],busy:0,BW:.42,BH:.2625};
+/* ---------- VR camera tablet: a floating, grabbable tablet with raised 3D buttons, a live preview, five camera views, photos and video ---------- */
+const CAMX={on:false,view:'first',mode:'photo',q:0,rt:null,rtP:null,cam:null,tab:null,ui:null,uix:null,uit:null,pv:null,av:null,local:new THREE.Vector3(-.3,-.15,-.5),hold:-1,off:new THREE.Vector3(),hv:[-1,-1],pt:0,flash:0,shots:[],busy:0,rec:null,BW:.42,BH:.2625,BD:.0092};
 CAMX.VIEWS=[['first','1st person'],['second','2nd person'],['third','3rd person'],['pback','Portrait: back'],['pfront','Portrait: front']];
-CAMX.btns=(()=>{const b=[];CAMX.VIEWS.forEach((v,i)=>b.push({id:v[0],l:v[1],x:330,y:12+i*46,w:170,h:40}));b.push({id:'shot',l:'TAKE PHOTO',x:12,y:196,w:170,h:108});b.push({id:'close',l:'Put away',x:330,y:252,w:170,h:52});return b})();
+CAMX.QS=[[640,360,15,'Low'],[960,540,20,'Medium']];
+CAMX.btns=(()=>{const b=[];CAMX.VIEWS.forEach((v,i)=>b.push({id:v[0],x:330,y:12+i*40,w:170,h:36}));b.push({id:'shot',x:12,y:196,w:170,h:108},{id:'mode',x:330,y:218,w:82,h:34},{id:'qual',x:418,y:218,w:82,h:34},{id:'close',x:330,y:262,w:170,h:42});b.forEach(q=>{q.z=0;q.pr=0;q.lab=''});return b})();
+CAMX.isPort=()=>CAMX.view==='pback'||CAMX.view==='pfront';
+CAMX.label=b=>{if(b.id==='shot')return CAMX.mode==='photo'?'TAKE PHOTO':CAMX.rec?'STOP  '+CAMX.clock():'START REC';if(b.id==='mode')return CAMX.mode==='photo'?'Photo':'Video';if(b.id==='qual')return CAMX.QS[CAMX.q][3];if(b.id==='close')return 'Put away';return CAMX.VIEWS.find(v=>v[0]===b.id)[1]};
+CAMX.clock=()=>{const t=Math.floor((performance.now()-CAMX.rec.t0)/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 CAMX.init=function(){if(CAMX.tab)return;
  CAMX.cam=new THREE.PerspectiveCamera(70,16/9,.05,1500);
  const mk=(w,h)=>new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});CAMX.rt=mk(384,216);CAMX.rtP=mk(216,384);
  const c=document.createElement('canvas');c.width=512;c.height=320;CAMX.ui=c;CAMX.uix=c.getContext('2d');CAMX.uit=new THREE.CanvasTexture(c);
- const g=new THREE.Group(),W=CAMX.BW,H=CAMX.BH,body=new THREE.Mesh(new THREE.BoxGeometry(W+.03,H+.03,.016),new THREE.MeshStandardMaterial({color:0x1c2630,roughness:.5,metalness:.4}));g.add(body);
- const ui=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:CAMX.uit,transparent:true,fog:false,depthWrite:false}));ui.position.z=.0092;ui.renderOrder=60;g.add(ui);CAMX.uiM=ui;
- const pv=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:CAMX.rt.texture,fog:false}));pv.position.z=.0088;pv.renderOrder=59;g.add(pv);CAMX.pv=pv;
+ const g=new THREE.Group(),W=CAMX.BW,H=CAMX.BH,SM=new THREE.MeshStandardMaterial({color:0x26323d,roughness:.4,metalness:.55});
+ /* thick body with a raised frame, so the screen sits a little deeper than the edge */
+ const body=new THREE.Mesh(new THREE.BoxGeometry(W+.04,H+.04,.024),SM);body.position.z=-.004;g.add(body);
+ [[0,H/2+.0085,W+.04,.017],[0,-H/2-.0085,W+.04,.017],[-W/2-.0085,0,.017,H],[W/2+.0085,0,.017,H]].forEach(q=>{const f=new THREE.Mesh(new THREE.BoxGeometry(q[2],q[3],.0048),SM);f.position.set(q[0],q[1],.0104);g.add(f)});
+ const lens=new THREE.Mesh(new THREE.CylinderGeometry(.021,.025,.012,20),new THREE.MeshStandardMaterial({color:0x10161c,roughness:.3,metalness:.7}));lens.rotation.x=Math.PI/2;lens.position.set(-W/2+.04,H/2-.04,-.022);g.add(lens);
+ const glass=new THREE.Mesh(new THREE.CircleGeometry(.015,20),new THREE.MeshStandardMaterial({color:0x1b3a66,roughness:.1,metalness:.9,emissive:0x0a1a33}));glass.rotation.y=Math.PI;glass.position.set(-W/2+.04,H/2-.04,-.0285);g.add(glass);
+ CAMX.led=new THREE.Mesh(new THREE.SphereGeometry(.0042,10,8),new THREE.MeshStandardMaterial({color:0x113311,emissive:0x33ff66,emissiveIntensity:1.2}));CAMX.led.position.set(0,H/2+.0085,.0135);g.add(CAMX.led);
+ const ui=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:CAMX.uit,transparent:true,fog:false,depthWrite:false}));ui.position.z=CAMX.BD;ui.renderOrder=61;g.add(ui);CAMX.uiM=ui;
+ const pv=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:CAMX.rt.texture,fog:false}));pv.position.z=.0088;pv.renderOrder=60;g.add(pv);CAMX.pv=pv;
+ /* raised 3D buttons: they lift when you point at them and sink when pressed */
+ CAMX.btns.forEach(b=>{const bw=b.w/512*W,bh=b.h/320*H,bg=new THREE.Group(),lc=document.createElement('canvas');lc.width=b.w*2;lc.height=b.h*2;b.lc=lc;b.lt=new THREE.CanvasTexture(lc);
+  b.mat=new THREE.MeshStandardMaterial({color:0x10242f,roughness:.5,metalness:.2,emissive:0x000000});
+  const box=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,.012),b.mat);box.position.z=.006;bg.add(box);
+  const lab=new THREE.Mesh(new THREE.PlaneGeometry(bw*.96,bh*.9),new THREE.MeshBasicMaterial({map:b.lt,transparent:true,fog:false,depthWrite:false}));lab.position.z=.0124;lab.renderOrder=62;bg.add(lab);
+  bg.position.set(-W/2+(b.x+b.w/2)/512*W,H/2-(b.y+b.h/2)/320*H,CAMX.BD);g.add(bg);b.g=bg});
  g.renderOrder=58;g.visible=false;rig.add(g);CAMX.tab=g;
  const ls=typeof LK==='function'?LK():null,ps=typeof PNT!=='undefined'?PNT:null;CAMX.av=mkAvatar(0,'',ls,ps);CAMX.av.g.remove(CAMX.av.sp);CAMX.av.g.visible=false;
  ctl.forEach((c,i)=>{c.addEventListener('selectstart',()=>{if(CAMX.on&&scr==='play'&&CAMX.hv[i]>=0)CAMX.press(CAMX.btns[CAMX.hv[i]].id)});
@@ -885,8 +901,13 @@ CAMX.open=function(){if(!vr)return;CAMX.init();CAMX.on=true;CAMX.tab.visible=tru
  const hh=CAMX.head(),hd=hh.p,f=hh.f.clone();f.y=0;if(f.lengthSq()<.01)f.set(0,0,-1);f.normalize();const l=new THREE.Vector3(-f.z,0,f.x);
  CAMX.local.copy(rig.worldToLocal(hd.clone().addScaledVector(f,.5).addScaledVector(l,-.3).add(new THREE.Vector3(0,-.18,0))));CAMX.pt=0;
  toast('Camera tablet out. Squeeze a grip next to it to hold and move it. Point and pull the trigger to press a button.')};
-CAMX.close=function(){CAMX.on=false;CAMX.hold=-1;if(CAMX.tab)CAMX.tab.visible=false;ctl.forEach(c=>{if(c.userData.l)c.userData.l.visible=false})};
-CAMX.press=function(id){snd('click');if(id==='shot')CAMX.shoot();else if(id==='close'){CAMX.close()}else{CAMX.view=id}};
+CAMX.close=function(){if(CAMX.rec)CAMX.recStop();CAMX.on=false;CAMX.hold=-1;if(CAMX.tab)CAMX.tab.visible=false;ctl.forEach(c=>{if(c.userData.l)c.userData.l.visible=false})};
+CAMX.press=function(id){const b=CAMX.btns.find(q=>q.id===id);if(b)b.pr=.16;snd('click');
+ if(id==='shot'){if(CAMX.mode==='photo')CAMX.shoot();else CAMX.rec?CAMX.recStop():CAMX.recStart()}
+ else if(id==='close')CAMX.close();
+ else if(id==='mode'){if(CAMX.rec){toast('Stop the recording first.');return}CAMX.mode=CAMX.mode==='photo'?'video':'photo'}
+ else if(id==='qual'){if(CAMX.rec){toast('Stop the recording first.');return}CAMX.q=(CAMX.q+1)%CAMX.QS.length}
+ else{const port=id==='pback'||id==='pfront';if(CAMX.rec&&port!==CAMX.isPort()){toast('Stop the recording first to switch between wide and portrait.');return}CAMX.view=id}};
 CAMX.head=function(){const hd=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();R.xr.getCamera(cam).matrixWorld.decompose(hd,q,sc);const f=new THREE.Vector3(0,0,-1).applyQuaternion(q);return{p:hd,f}};
 /* where the camera stands for the chosen view */
 CAMX.pose=function(view){const h=CAMX.head(),fh=h.f.clone();fh.y=0;if(fh.lengthSq()<.01)fh.set(0,0,-1);fh.normalize();const n=new THREE.Vector3(0,0,1).applyQuaternion(CAMX.tab.getWorldQuaternion(new THREE.Quaternion())),tp3=CAMX.tab.getWorldPosition(new THREE.Vector3());
@@ -904,32 +925,53 @@ CAMX.draw=function(view,rt){const P=CAMX.pose(view),c=CAMX.cam;c.fov=P.fov;c.asp
  if(P.av){CAMX.placeAv();CAMX.av.g.visible=true}
  const xr=R.xr.enabled,old=R.getRenderTarget();R.xr.enabled=false;R.setRenderTarget(rt);R.render(S,c);R.setRenderTarget(old);R.xr.enabled=xr;
  CAMX.av.g.visible=false;CAMX.tab.visible=vis[0];ctl.forEach((x,i)=>x.visible=vis[1+i]);GRIPS.forEach((x,i)=>x.visible=vis[3+i]);return P};
+/* copy a render target into a normal canvas (rows are flipped) */
+CAMX.toCanvas=function(rt,cv,cx,im,buf){const w=rt.width,h=rt.height;R.readRenderTargetPixels(rt,0,0,w,h,buf);for(let y=0;y<h;y++)im.data.set(buf.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);cx.putImageData(im,0,0)};
+CAMX.download=function(blob,ext){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='below-the-deep-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},4000)}catch(e){}};
+CAMX.thumb=function(cv){const th=document.createElement('canvas');th.width=Math.round(cv.width*(108/cv.height));th.height=108;th.getContext('2d').drawImage(cv,0,0,th.width,th.height);CAMX.shots.unshift(th);CAMX.shots.length=Math.min(CAMX.shots.length,6)};
 CAMX.shoot=function(){if(CAMX.busy)return;CAMX.busy=1;CAMX.flash=1;
- try{const port=CAMX.VIEWS.find(v=>v[0]===CAMX.view)&&(CAMX.view==='pback'||CAMX.view==='pfront'),w=port?720:1280,h=port?1280:720,rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
-  CAMX.draw(CAMX.view,rt);const buf=new Uint8Array(w*h*4);R.readRenderTargetPixels(rt,0,0,w,h,buf);rt.dispose();
-  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d'),im=x.createImageData(w,h);for(let y=0;y<h;y++)im.data.set(buf.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);x.putImageData(im,0,0);
-  const th=document.createElement('canvas');th.width=Math.round(w/6);th.height=Math.round(h/6);th.getContext('2d').drawImage(cv,0,0,th.width,th.height);CAMX.shots.unshift(th);CAMX.shots.length=Math.min(CAMX.shots.length,6);
-  cv.toBlob(b=>{if(!b)return;try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='below-the-deep-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},3000)}catch(e){}},'image/png');
+ try{const port=CAMX.isPort(),w=port?720:1280,h=port?1280:720,rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
+  CAMX.draw(CAMX.view,rt);const cv=document.createElement('canvas');cv.width=w;cv.height=h;CAMX.toCanvas(rt,cv,cv.getContext('2d'),cv.getContext('2d').createImageData(w,h),new Uint8Array(w*h*4));rt.dispose();
+  CAMX.thumb(cv);cv.toBlob(b=>{if(b)CAMX.download(b,'png')},'image/png');
   CAMX.last=cv;snd('click');toast('Photo taken. It is also downloaded as a picture file.')}catch(e){console.error(e);toast('The photo did not work.')}
  CAMX.busy=0};
-CAMX.drawUI=function(){const x=CAMX.uix,P=CAMX.view==='pback'||CAMX.view==='pfront';x.fillStyle='#0c1822';x.fillRect(0,0,512,320);
- x.fillStyle='#000';x.fillRect(12,12,304,171);x.strokeStyle='rgba(160,220,255,.5)';x.lineWidth=2;x.strokeRect(12,12,304,171);
- CAMX.btns.forEach((b,i)=>{const act=b.id===CAMX.view,hv=CAMX.hv.includes(i),shot=b.id==='shot';x.fillStyle=shot?(hv?'#e8553d':'#b8402c'):act?'rgba(79,183,199,.55)':hv?'rgba(228,246,251,.2)':'rgba(3,16,26,.8)';x.fillRect(b.x,b.y,b.w,b.h);x.strokeStyle=act?'#e4f6fb':'rgba(228,246,251,.45)';x.lineWidth=2;x.strokeRect(b.x,b.y,b.w,b.h);x.fillStyle='#e4f6fb';x.font=(shot?'bold 24px':'18px')+' system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(b.l,b.x+b.w/2,b.y+b.h/2)});
- const t=CAMX.shots[0];if(t){x.drawImage(t,192,196,124,108)}else{x.fillStyle='rgba(228,246,251,.4)';x.font='15px system-ui,sans-serif';x.fillText('last photo',254,250)}
+/* video: the chosen camera view is drawn into a canvas a few times a second and recorded together with the game sound */
+CAMX.recStart=function(){if(CAMX.rec)return;
+ try{const q=CAMX.QS[CAMX.q],port=CAMX.isPort(),w=port?q[1]:q[0],h=port?q[0]:q[1],rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat}),cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d'),im=cx.createImageData(w,h),buf=new Uint8Array(w*h*4),stream=cv.captureStream(q[2]);
+  if(typeof AC!=='undefined'&&AC&&typeof LPF!=='undefined'&&LPF){if(!CAMX.adest){CAMX.adest=AC.createMediaStreamDestination();LPF.connect(CAMX.adest)}const at=CAMX.adest.stream.getAudioTracks()[0];if(at)stream.addTrack(at)}
+  const mimes=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'],mime=mimes.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));if(!mime){toast('This browser cannot record video.');rt.dispose();return}
+  const chunks=[],mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:q[0]>700?5e6:2.5e6});mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const R2={rt,cv,cx,im,buf,w,h,fps:q[2],acc:1,t0:performance.now(),mr,chunks};
+  mr.onstop=()=>{const b=new Blob(chunks,{type:'video/webm'});CAMX.thumb(cv);CAMX.download(b,'webm');rt.dispose();toast('Video saved. It is downloaded as a file.')};
+  CAMX.rec=R2;mr.start(1000);toast('Recording started.')}catch(e){console.error(e);toast('The recording did not work.');CAMX.rec=null}};
+CAMX.recStop=function(){const r=CAMX.rec;if(!r)return;CAMX.rec=null;try{r.mr.stop()}catch(e){}};
+CAMX.drawUI=function(){const x=CAMX.uix,rec=CAMX.rec;x.clearRect(0,0,512,320);x.fillStyle='#0c1822';x.fillRect(0,0,512,320);x.clearRect(12,12,304,171);
+ x.strokeStyle='rgba(160,220,255,.5)';x.lineWidth=2;x.strokeRect(12,12,304,171);
+ const t=CAMX.shots[0];if(t){x.drawImage(t,192,196,124,108)}else{x.fillStyle='rgba(228,246,251,.4)';x.font='15px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('last shot',254,250)}
  x.strokeStyle='rgba(228,246,251,.35)';x.lineWidth=2;x.strokeRect(192,196,124,108);
+ if(rec&&(Math.floor(performance.now()/500)%2===0)){x.fillStyle='#ff3b30';x.beginPath();x.arc(30,30,8,0,7);x.fill()}
+ if(rec){x.fillStyle='#fff';x.font='bold 18px system-ui,sans-serif';x.textAlign='left';x.textBaseline='middle';x.fillText('REC '+CAMX.clock(),46,30)}
  if(CAMX.flash>0){x.fillStyle='rgba(255,255,255,'+Math.min(1,CAMX.flash)+')';x.fillRect(12,12,304,171)}
  CAMX.uit.needsUpdate=true};
+CAMX.drawLabel=function(b){const lab=CAMX.label(b);if(b.lab===lab&&b.lastAct===(b.id===CAMX.view))return;b.lab=lab;b.lastAct=b.id===CAMX.view;const c=b.lc,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.fillStyle='#e4f6fb';x.textAlign='center';x.textBaseline='middle';x.font=(b.id==='shot'?'bold 46px':'bold 30px')+' system-ui,sans-serif';x.fillText(lab,c.width/2,c.height/2+2);b.lt.needsUpdate=true};
 CAMX.tick=function(dt){if(!CAMX.on||!vr||!CAMX.tab)return;const t=CAMX.tab,h=CAMX.head();
  if(CAMX.hold>=0){const c=ctl[CAMX.hold],hp=new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);CAMX.local.copy(rig.worldToLocal(hp)).add(CAMX.off)}
  t.position.copy(CAMX.local);rig.updateMatrixWorld(true);t.updateMatrixWorld(true);t.lookAt(h.p);t.rotateX(-.2);t.updateMatrixWorld(true);
  /* pointing: whichever hand points at a button highlights it; the trigger presses it */
- const inv=new THREE.Matrix4().copy(t.matrixWorld).invert();let any=false;
+ const inv=new THREE.Matrix4().copy(t.matrixWorld).invert();
  ctl.forEach((c,i)=>{CAMX.hv[i]=-1;if(!c.visible||scr!=='play')return;const o=new THREE.Vector3().setFromMatrixPosition(c.matrixWorld),d=new THREE.Vector3(0,0,-1).applyMatrix4(new THREE.Matrix4().extractRotation(c.matrixWorld)).normalize(),ol=o.clone().applyMatrix4(inv),dl=d.clone().transformDirection(inv);
-  if(Math.abs(dl.z)>1e-4){const k=(.0092-ol.z)/dl.z;if(k>0&&k<3){const hx=ol.x+dl.x*k,hy=ol.y+dl.y*k;if(Math.abs(hx)<=CAMX.BW/2&&Math.abs(hy)<=CAMX.BH/2){const px=(hx+CAMX.BW/2)/CAMX.BW*512,py=(CAMX.BH/2-hy)/CAMX.BH*320;CAMX.hv[i]=CAMX.btns.findIndex(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);if(c.userData.l){c.userData.l.visible=true;c.userData.l.scale.z=k}any=true;return}}}
+  if(Math.abs(dl.z)>1e-4){const k=(.0212-ol.z)/dl.z;if(k>0&&k<3){const hx=ol.x+dl.x*k,hy=ol.y+dl.y*k;if(Math.abs(hx)<=CAMX.BW/2&&Math.abs(hy)<=CAMX.BH/2){const px=(hx+CAMX.BW/2)/CAMX.BW*512,py=(CAMX.BH/2-hy)/CAMX.BH*320;CAMX.hv[i]=CAMX.btns.findIndex(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);if(c.userData.l){c.userData.l.visible=true;c.userData.l.scale.z=k}return}}}
   if(c.userData.l){c.userData.l.visible=false;c.userData.l.scale.z=1}});
- /* preview: a small picture a few times a second, with the aspect of the chosen view */
- const port=CAMX.view==='pback'||CAMX.view==='pfront';CAMX.pv.material.map=(port?CAMX.rtP:CAMX.rt).texture;CAMX.pv.scale.set(port?171*9/16/512*CAMX.BW:304/512*CAMX.BW,171/320*CAMX.BH,1);CAMX.pv.position.set(-CAMX.BW/2+(12+152)/512*CAMX.BW,CAMX.BH/2-(12+85.5)/320*CAMX.BH,.0088);
- CAMX.pt-=dt;if(CAMX.pt<=0){CAMX.pt=.14;try{CAMX.draw(CAMX.view,port?CAMX.rtP:CAMX.rt)}catch(e){console.error(e);CAMX.pt=2}}
+ /* button looks: colour by state, lift when pointed at, sink when pressed */
+ const rec=!!CAMX.rec,blink=Math.floor(performance.now()/500)%2===0;
+ CAMX.btns.forEach((b,i)=>{const hov=CAMX.hv.includes(i),act=b.id===CAMX.view;b.pr=Math.max(0,b.pr-dt);const tz=b.pr>0?-.007:hov?.006:0;b.z+=(tz-b.z)*Math.min(1,dt*18);b.g.position.z=CAMX.BD+b.z;
+  let col=0x10242f,em=0;if(b.id==='shot'){col=rec?(blink?0xe0201a:0x8a1410):0xb8402c;em=hov?.35:.12}else if(act){col=0x2f8fa0;em=hov?.4:.18}else if(b.id==='mode'||b.id==='qual'){col=CAMX.mode==='video'||b.id==='mode'?0x1c3a4a:0x14232c;if(b.id==='qual'&&CAMX.mode==='photo')col=0x0d171d;em=hov?.3:0}else{em=hov?.3:0}
+  b.mat.color.setHex(col);b.mat.emissive.setHex(hov?(b.id==='shot'?0xff6a4a:0x4a8fa0):(em?col:0x000000));b.mat.emissiveIntensity=hov?.45:em;CAMX.drawLabel(b)});
+ CAMX.led.material.emissive.setHex(rec?(blink?0xff2a1a:0x330000):0x33ff66);
+ /* preview: a small picture a few times a second (while recording the recorded picture is shown) */
+ const port=CAMX.isPort(),r=CAMX.rec;CAMX.pv.material.map=(r?r.rt:(port?CAMX.rtP:CAMX.rt)).texture;CAMX.pv.scale.set(port?171*9/16/512*CAMX.BW:304/512*CAMX.BW,171/320*CAMX.BH,1);CAMX.pv.position.set(-CAMX.BW/2+(12+152)/512*CAMX.BW,CAMX.BH/2-(12+85.5)/320*CAMX.BH,.0088);
+ if(r){r.acc+=dt;if(r.acc>=1/r.fps){r.acc=0;try{CAMX.draw(CAMX.view,r.rt);CAMX.toCanvas(r.rt,r.cv,r.cx,r.im,r.buf)}catch(e){console.error(e)}}}
+ else{CAMX.pt-=dt;if(CAMX.pt<=0){CAMX.pt=.14;try{CAMX.draw(CAMX.view,port?CAMX.rtP:CAMX.rt)}catch(e){console.error(e);CAMX.pt=2}}}
  CAMX.flash=Math.max(0,CAMX.flash-dt*3.5);CAMX.drawUI()};
 function world(dt){SUBS.remote(dt);if(CIN.on&&CIN.step)CIN.step(dt);if(BC.on)BC.step(dt);if(scr==='play'){tick(dt);SUBS.post(dt);listen(fw);if(RES.phase===2)boardTick(dt)}else if(scr==='cut')cutTick(dt);else if(scr==='rescue')rescueTick(dt);else if(scr==='devour')devTick(dt);goreTick(dt);TERR.tick(PL.x,PL.z,scr==='load');FORM.update(PL.x,PL.z,false);FORM.tick(dt);biomeToast();overlay(dt);mpTick(dt);mixTick(dt);wreckTick(dt);fishTick();lootCull(dt);critTick(dt);beaconTick(dt);decoyTick(dt);islandTick();if(scr==='play')objTick(dt);autoTick(dt);padPoll();
  boatTick(dt);
@@ -3101,7 +3143,7 @@ if(SPL.wrap)buildSplit();
 else if(SPL.role){try{R.setPixelRatio(1)}catch(e){}
  if(SPL.role==='host')setTimeout(()=>{MP.hostPending=true;if(!saves[SPL.slot]){saves[SPL.slot]={mode:SPL.mode,created:Date.now(),day:1,time:0,deepest:0,crafted:0,deaths:0};store()}start(SPL.slot)},1500);
  else{setTimeout(()=>{ST.master=0},50);const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:45%;text-align:center;color:#e4f6fb;font:18px sans-serif;z-index:60;pointer-events:none;text-shadow:0 0 6px #000';d.textContent='Player 2: waiting for player 1 to start the game...';document.body.append(d);setInterval(()=>{d.style.display=MP.joined?'none':'block';if(!MP.role&&!LD.on)mpJoin('SPLIT')},2500)}}
-const VERSION='Version 0.80.0, mouse sensitivity sliders (overall and mini-sub)';let SIM=170,LCULL=140,FARUW=0,lcT=0;
+const VERSION='Version 0.81.0, camera tablet: visible preview, 3D buttons, video recording';let SIM=170,LCULL=140,FARUW=0,lcT=0;
 let OC=1200/260;
 function surfV(x,z){const x0=Math.floor(x/OC)*OC,z0=Math.floor(z/OC)*OC,fx=(x-x0)/OC,fz=(z-z0)/OC,a=wh(x0,z0,T),b=wh(x0+OC,z0,T),d=wh(x0,z0+OC,T),e=wh(x0+OC,z0+OC,T);return fx+fz<=1?a+(b-a)*fx+(d-a)*fz:e+(b-e)*(1-fz)+(d-e)*(1-fx)}
 function lootCull(dt){lcT-=dt;if(lcT>0)return;lcT=.4;const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;loot.forEach(l=>{if(l.taken)return;const p=l.m.position;l.m.visible=Math.abs(p.x-hx)<LCULL&&Math.abs(p.z-hz)<LCULL})}
