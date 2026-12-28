@@ -623,10 +623,11 @@ const gHash=(i,j)=>{let h=(i*374761393+j*668265263)|0;h=(h^(h>>>13))*1274126177|
 const gNoise=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz),a=gHash(i,j),b=gHash(i+1,j),c=gHash(i,j+1),d=gHash(i+1,j+1);return(a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v)*2-1};
 const FLATS=[[-5,-24,12,10],[88,48,30,14]],GDA=1;
 /* the Abyss Trench: one long chasm east of the old trench site. TRN is its centre line, trD the distance to it, trCarve how deep it cuts */
-const TRN=[[300,-170],[345,-30],[325,95],[270,230]],TRW=17,TRS=44,TRD=105,
+const TRN=[[300,-170],[345,-30],[325,95],[270,230]],TRWK=(()=>{const a=TRN[2],b=TRN[3],f=.16,tx=b[0]-a[0],tz=b[1]-a[1],L=Math.hypot(tx,tz);return{x:a[0]+tx*f+tz/L*4,z:a[1]+tz*f-tx/L*4,yaw:Math.atan2(-tx/L,-tz/L)}})()/* where the wreck lies; the floor is kept flat around it */,TRW=17,TRS=44,TRD=105,
  trD=(x,z)=>{let m=1e9;for(let i=0;i<TRN.length-1;i++){const a=TRN[i],b=TRN[i+1],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))),d=Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);if(d<m)m=d}return m},
  trW=(x,z)=>TRW*(1+.28*Math.sin(x*.031+z*.027)+.12*Math.sin(z*.09)),
- trCarve=(x,z)=>{const d=trD(x,z);if(d>90)return 0;const w=trW(x,z),t=Math.min(1,Math.max(0,(d-w)/TRS)),c=1-t*t*(3-2*t);return TRD*c*(1+.03*Math.sin(x*.4+z*.3))};
+ trCarve=(x,z)=>{const d=trD(x,z);if(d>90)return 0;const w=trW(x,z),t=Math.min(1,Math.max(0,(d-w)/TRS)),c=1-t*t*(3-2*t);return TRD*c*(1+.03*Math.sin(x*.4+z*.3)*Math.min(1,Math.hypot(x-TRWK.x,z-TRWK.z)/22))};
+FLATS.push([TRWK.x,TRWK.z,16,10]);/* no rough ground around the wreck, and no props growing through it */
 /* biomes: 1 Kelp Forest, 2 Rocky Canyon, 3 Bone Graveyard (each as a few circles with soft, warped borders; everything else is the open sand of the old world) */
 const BIOS=[[1,60,-100,75],[1,-95,62,70],[2,-170,-110,95],[2,180,150,95],[3,40,-330,120],[3,-300,-300,110],[4,-80,-45,55],[4,15,115,50],[5,170,-200,80],[5,-230,150,75]],BNAME=['','Kelp Forest','Rocky Canyon','Bone Graveyard','Coral Gardens','Glowing Caverns','Abyss Trench'],NB=6,BW=[0,0,0,0,0,0];/* NB = number of biomes; BIOS entries are [biome id, x, z, radius] */
 function bioW(x,z,o){for(let i=0;i<NB;i++)o[i]=0;const wx=x+gNoise(x*.012+5,z*.012)*30,wz=z+gNoise(x*.012,z*.012+9)*30;
@@ -1041,7 +1042,7 @@ function nearChest(){const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;let best=-1,bd=1.9;bo
 function openBag(){document.exitPointerLock&&document.exitPointerLock();PL.chest=nearChest();PL.sel=null;PL.rsel=0;if(vr)fit(false);if(PL.chest>=0)setFlag('box');go(PL.chest>=0?'chest':nearBench()?'craft':'inv')}
 function closeBag(){scr='play';mod=null;ui();if(!vr&&!coarse&&cv.requestPointerLock)cv.requestPointerLock()}
 const ICIMG={};
-function drawIcon(c,id,cx,cy,sz){if(id==='subfix'||id==='subup')id='sub';c.save();c.translate(cx,cy);c.scale(sz/100,sz/100);c.lineJoin='round';c.lineCap='round';
+function drawIcon(c,id,cx,cy,sz){if(id==='subfix'||id==='subup')id='sub';if(id==='suit3')id='suit2';if(id==='voidstone')id='crystal';c.save();c.translate(cx,cy);c.scale(sz/100,sz/100);c.lineJoin='round';c.lineCap='round';
  if(ICIMG[id]){c.drawImage(ICIMG[id],-50,-50,100,100);c.restore();return}
  const R=(x,y,w,h,f,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r||4):c.rect(x,y,w,h);c.fillStyle=f;c.fill()},O=(x,y,r,f)=>{c.beginPath();c.arc(x,y,r,0,6.3);c.fillStyle=f;c.fill()};
  if(id==='sub'){c.fillStyle='#e3a62c';c.beginPath();c.ellipse(2,8,42,19,0,0,6.3);c.fill();c.fillStyle='#2b3238';c.beginPath();c.moveTo(-34,2);c.lineTo(-46,-16);c.lineTo(-22,4);c.fill();R(-50,0,7,22,'#2b3238',2);c.fillStyle='rgba(168,222,255,.95)';c.beginPath();c.ellipse(8,4,19,17,0,Math.PI,0);c.fill();c.strokeStyle='#2b3238';c.lineWidth=3;c.stroke();O(14,-2,5,'#4a6a80');O(38,10,4,'#fff2c0')}
@@ -1463,7 +1464,7 @@ box3(.8,.1,.5,wood,0,.5,0,bench);[[-.34,-.2],[.34,-.2],[-.34,.2],[.34,.2]].forEa
 box3(.14,.12,.2,mt(0x44545a,.6,.5),.28,.62,0,bench);box3(.3,.04,.06,mt(0x9aa3aa,.4,.7),-.15,.57,.05,bench);
 const benchV=new THREE.Vector3();
 function nearBench(){boat.updateMatrixWorld(true);benchV.set(0,.9,-2.3);boat.localToWorld(benchV);return Math.hypot(benchV.x-(vr?v3.x:PL.x),benchV.z-(vr?v3.z:PL.z))<1.8&&PL.y>boat.position.y}
-const gearOf=()=>{const s=saves[PL.cur];return s.gear=s.gear||{tank:0,fins:0,light:0,suit:0}},diffMul=()=>PL.mode==='hardcore'?1.5:1,airSec=()=>([60,90,150][gearOf().tank]||60)*(PL.mode==='hardcore'?.85:1),finMul=()=>(1+.25*gearOf().fins)*(typeof SIG==='object'?SIG.slow:1),ratingM=()=>[35,70,130][gearOf().suit||0]||35;
+const gearOf=()=>{const s=saves[PL.cur];return s.gear=s.gear||{tank:0,fins:0,light:0,suit:0}},diffMul=()=>PL.mode==='hardcore'?1.5:1,airSec=()=>([60,90,150][gearOf().tank]||60)*(PL.mode==='hardcore'?.85:1),finMul=()=>(1+.25*gearOf().fins)*(typeof SIG==='object'?SIG.slow:1),ratingM=()=>[35,70,130,230][gearOf().suit||0]||35;
 const flagOf=k=>((saves[PL.cur].flags||{})[k]),setFlag=k=>{const s=saves[PL.cur];s.flags=s.flags||{};if(!s.flags[k]){s.flags[k]=1;store()}};
 const RECIPES=[
  {id:'tank1',n:'Air tank Mk1',s:'Tank 1',ic:'tank',d:'A salvaged cylinder with a regulator. You can stay under for 90 seconds.',need:{iron:4,cable:1},g:['tank',1]},
@@ -2497,6 +2498,10 @@ const swim=PL.depth>1.5&&!SUB.on&&!RIDE.on;
   if(c>0&&!suit&&PL.mode!=='creative'){SIG.slow*=1-.3*c;PL.jolt=Math.max(PL.jolt||0,.2*c)}
   Z.ic-=dt;if(c>.3&&Z.ic<=0){Z.ic=4+Math.random()*7;crack()}
   const ia=SIGI.geometry.attributes.position.array,B=SIGI.userData.B;if(c>.05){for(let k=0;k<160;k++){const b=B[k];ia[k*3]=PL.x+(((b[0]+T*b[3])%28)+28)%28-14;ia[k*3+1]=PL.y+(((b[1]+T*b[4])%28)+28)%28-14;ia[k*3+2]=PL.z+(((b[2]+T*b[5])%28)+28)%28-14}SIGI.geometry.attributes.position.needsUpdate=true;SIGI.geometry.setDrawRange(0,160)}else SIGI.geometry.setDrawRange(0,0)}
+ /* the wreck of the Halcyon: pulsing emergency lights, a message when you find it, creaking metal close by */
+ {const W=WRK,dW=Math.hypot(PL.x-W.x,PL.z-W.z);W.g.visible=dW<260;if(W.g.visible){W.lights.forEach((l,i)=>{l.material.opacity=.45+.5*Math.max(0,Math.sin(T*(1.3+i*.4)+i*2))})}
+  if(!W.seen&&dW<45&&PL.depth>150){W.seen=true;toast('The wreck of the research vessel Halcyon. Its logs are still aboard.')}
+  W.ck-=dt;if(dW<34&&W.ck<=0){W.ck=9+Math.random()*8;snd('creak')}}
  /* coral shoals: ten fish per school circle a spot above the reef, nine school slots around the player */
  const m=sigFish,cs=40,ci=Math.floor(PL.x/cs),cj=Math.floor(PL.z/cs);let any=false;
  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const i=ci+di,j=cj+dj,sl=((dj+1)*3+di+1)*10,x=(i+.2+.6*SIGH(i,j,1))*cs,z=(j+.2+.6*SIGH(i,j,2))*cs;bioW(x,z,SIG.t);const on=SIG.t[3]>.45&&PL.depth>1.5;
@@ -2550,7 +2555,7 @@ function mapDesc(){const s=saves[PL.cur],W=2*MAPR;return{title:'Map',text:'North
   for(let j=0;j<MAPN;j++)for(let i=0;i<MAPN;i++)if(MAPV[j*MAPN+i]){const x=i*20-MAPR+10,z=j*20-MAPR+10,d=Math.max(0,-sbH(x,z));c.fillStyle=islandH(x,z)>-1?'#5f8a4a':'hsl(205,55%,'+Math.max(10,38-d*.25)+'%)';c.fillRect(i*20*k,j*20*k,20*k+.6,20*k+.6)}
   c.strokeStyle='rgba(228,246,251,.12)';c.lineWidth=1;for(let g=-600;g<=600;g+=200){c.beginPath();c.moveTo(X(g),0);c.lineTo(X(g),h);c.moveTo(0,Y(g));c.lineTo(w,Y(g));c.stroke()}
   const L=(x,z,t,col)=>{if(!mex(x,z))return;c.fillStyle=col;c.font='bold 13px sans-serif';c.textAlign='center';c.fillText(t,X(x),Y(z)+4)};
-  L(-5,-24,'\u2715 wreck','#e8b04a');L(FRP.x,FRP.z,'\u2715 ship','#e8b04a');L(TRP.x,TRP.z,'trench','#c06060');L(TRN[1][0],TRN[1][1],'abyss','#8a6ac8');{const tx=TEMPLE.x,tz=TEMPLE.z;let seen=false;for(let a=-5;a<=5&&!seen;a++)for(let b=-5;b<=5;b++)if(mex(tx+a*20,tz+b*20)){seen=true;break}if(seen){c.fillStyle='#9fe3ff';c.beginPath();c.moveTo(X(tx),Y(tz)-9);c.lineTo(X(tx)+7,Y(tz));c.lineTo(X(tx),Y(tz)+9);c.lineTo(X(tx)-7,Y(tz));c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();c.fillStyle='#9fe3ff';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText('ice temple',X(tx),Y(tz)-14)}}VENTS.forEach(v=>L(v[0],v[1],'\u25B2 vent','#ff9060'));CAVES.forEach(c=>L(c.x,c.z,'cave','#c9c0b6'));L(ICE.x,ICE.z,'\u2744 ice','#bfe8ff');[[-170,-190],[60,420],[410,-330]].forEach((q,i)=>L(q[0],q[1],'island '+(i+1),'#cfe8b0'));
+  L(-5,-24,'\u2715 wreck','#e8b04a');L(FRP.x,FRP.z,'\u2715 ship','#e8b04a');L(TRP.x,TRP.z,'trench','#c06060');L(TRN[1][0],TRN[1][1],'abyss','#8a6ac8');L(WRK.x,WRK.z,'wreck','#c06060');{const tx=TEMPLE.x,tz=TEMPLE.z;let seen=false;for(let a=-5;a<=5&&!seen;a++)for(let b=-5;b<=5;b++)if(mex(tx+a*20,tz+b*20)){seen=true;break}if(seen){c.fillStyle='#9fe3ff';c.beginPath();c.moveTo(X(tx),Y(tz)-9);c.lineTo(X(tx)+7,Y(tz));c.lineTo(X(tx),Y(tz)+9);c.lineTo(X(tx)-7,Y(tz));c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();c.fillStyle='#9fe3ff';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText('ice temple',X(tx),Y(tz)-14)}}VENTS.forEach(v=>L(v[0],v[1],'\u25B2 vent','#ff9060'));CAVES.forEach(c=>L(c.x,c.z,'cave','#c9c0b6'));L(ICE.x,ICE.z,'\u2744 ice','#bfe8ff');[[-170,-190],[60,420],[410,-330]].forEach((q,i)=>L(q[0],q[1],'island '+(i+1),'#cfe8b0'));
   (s.mk||[]).forEach(m=>{c.fillStyle='#ff8a3c';c.beginPath();c.arc(X(m.x),Y(m.z),5,0,6.3);c.fill();c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(m.n,X(m.x),Y(m.z)-8)});
   TAGS.forEach(t=>{const tx=X(t.x),ty=Y(t.z);c.fillStyle='#ffd24a';c.beginPath();c.moveTo(tx,ty-7);c.lineTo(tx+6,ty);c.lineTo(tx,ty+7);c.lineTo(tx-6,ty);c.fill();c.fillStyle='#fff';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText(t.n,tx,ty-10)});
   if((DZ.n==='tornado'||DZ.n==='whirlpool')&&(gearOf().barometer>=1||Math.hypot(DZ.x-PL.x,DZ.z-PL.z)<300)){c.strokeStyle='#ff5050';c.lineWidth=2;c.beginPath();c.arc(X(DZ.x),Y(DZ.z),8,0,6.3);c.stroke()}
@@ -3157,7 +3162,7 @@ if(SPL.wrap)buildSplit();
 else if(SPL.role){try{R.setPixelRatio(1)}catch(e){}
  if(SPL.role==='host')setTimeout(()=>{MP.hostPending=true;if(!saves[SPL.slot]){saves[SPL.slot]={mode:SPL.mode,created:Date.now(),day:1,time:0,deepest:0,crafted:0,deaths:0};store()}start(SPL.slot)},1500);
  else{setTimeout(()=>{ST.master=0},50);const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:45%;text-align:center;color:#e4f6fb;font:18px sans-serif;z-index:60;pointer-events:none;text-shadow:0 0 6px #000';d.textContent='Player 2: waiting for player 1 to start the game...';document.body.append(d);setInterval(()=>{d.style.display=MP.joined?'none':'block';if(!MP.role&&!LD.on)mpJoin('SPLIT')},2500)}}
-const VERSION='Version 0.83.0, third person: underwater look follows the camera, not the character';let SIM=170,LCULL=140,FARUW=0,lcT=0;
+const VERSION='Version 0.84.0, trench wreck Halcyon, four logs, voidstone ore, Mk3 pressure suit';let SIM=170,LCULL=140,FARUW=0,lcT=0;
 let OC=1200/260;
 function surfV(x,z){const x0=Math.floor(x/OC)*OC,z0=Math.floor(z/OC)*OC,fx=(x-x0)/OC,fz=(z-z0)/OC,a=wh(x0,z0,T),b=wh(x0+OC,z0,T),d=wh(x0,z0+OC,T),e=wh(x0+OC,z0+OC,T);return fx+fz<=1?a+(b-a)*fx+(d-a)*fz:e+(b-e)*(1-fz)+(d-e)*(1-fx)}
 function lootCull(dt){lcT-=dt;if(lcT>0)return;lcT=.4;const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;loot.forEach(l=>{if(l.taken)return;const p=l.m.position;l.m.visible=Math.abs(p.x-hx)<LCULL&&Math.abs(p.z-hz)<LCULL})}
@@ -3505,6 +3510,47 @@ if(/[?&]anim/.test(location.search))animTester();
 if(/[?&]cinema/.test(location.search))cinemaMode();
 
 addLoot('icecrystal',new THREE.Vector3(TEMPLE.x+1.5,TEMPLE.y+1.6,TEMPLE.z-9),undefined,true);
+
+/* ---------- Abyss Trench content: the wreck of the research vessel Halcyon, four logs, voidstone ore and the Mk3 pressure suit ----------
+   Everything here is appended after the older content, so saved ore numbers and loot numbers of existing worlds stay valid. */
+const WRK=(()=>{
+ /* where the wreck lies: on the trench floor, along the trench axis */
+ const t0=TRWK;
+ let fy=-1e9;for(let u=-9;u<=9;u+=1.5)for(let sd=-2.5;sd<=2.5;sd+=2.5){const fx=-Math.sin(t0.yaw),fz=-Math.cos(t0.yaw);fy=Math.max(fy,sbH(t0.x+fx*u-fz*sd,t0.z+fz*u+fx*sd))}/* the trench floor ripples by a few metres, so the wreck rests on the highest point */
+ const g=new THREE.Group(),steel=mt(0x3c444b,.85),rust=mt(0x5a3a2a,.95),dark=mt(0x1e2328,.9);steel.side=THREE.DoubleSide;
+ g.position.set(t0.x,fy+2.6,t0.z);g.rotation.set(.06,t0.yaw,.3,'YXZ');
+ const hull=new THREE.Mesh(new THREE.CylinderGeometry(2.8,2.8,15,18,1,true).rotateX(Math.PI/2),steel);g.add(hull);
+ const add=(geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m};
+ add(new THREE.TorusGeometry(2.8,.2,8,22),rust,0,0,-7.5);add(new THREE.TorusGeometry(2.8,.2,8,22),rust,0,0,7.5);
+ [-5.5,-3.5,-1.5,.5,2.5,4.5].forEach(z=>add(new THREE.TorusGeometry(2.78,.07,6,24),dark,0,0,z));
+ add(new THREE.BoxGeometry(2.2,2.4,3.2),steel,0,3.4,1);add(new THREE.BoxGeometry(1.7,.9,.06),new THREE.MeshBasicMaterial({color:0x0a3a4a,fog:true}),0,3.5,-.62);
+ add(new THREE.TorusGeometry(1.5,.28,8,18),rust,0,0,8.2);
+ [[3.6,-2.3,-3.5,.4],[4.4,-2.2,1.5,.9],[-3.9,-2.4,-1,.2],[-4.8,-2.4,5,1.2],[3.4,-2.4,6.5,.6]].forEach(c=>add(new THREE.BoxGeometry(1.5,1.2,1.5),rust,c[0],c[1],c[2],0,c[3],.05));
+ [[-1.4,2.6,-7.4],[1.2,2.9,-7.8],[0,-3.2,-8.2]].forEach(p=>add(new THREE.CylinderGeometry(.09,.09,2.6,6),dark,p[0],p[1],p[2],.6,0,.3));
+ /* jagged torn plates at the open bow */
+ [[-2.3,1.2,-8,.5],[2.2,1.6,-8.2,-.4],[0,-2.4,-8.4,.3],[-1.6,-1.8,-8.1,-.7]].forEach(p=>add(new THREE.BoxGeometry(.18,1.6+Math.abs(p[3]),1.1),steel,p[0],p[1],p[2],p[3],0,p[3]*.6));
+ /* emergency lights that pulse in the dark */
+ const lights=[];[[0xff3020,0,4.9,1,3],[0xff3020,0,0,8.6,2.4],[0x40e0ff,0,0,-8.4,2.8],[0xff7040,3.1,1.6,4,1.8]].forEach(q=>{const l=glow(q[0],q[4]);l.position.set(q[1],q[2],q[3]);g.add(l);lights.push(l)});
+ WG.add(g);g.updateMatrixWorld(true);
+ return{g,x:t0.x,z:t0.z,y:fy,lights,seen:false,ck:6}})();
+const NOTE0=NOTES.length;NOTES.push(
+ {t:'RV Halcyon, log 1',x:'Day 1 at the trench. The walls are warm in places and cold in others. Okafor calls the black stone voidstone: it swallows our lamp light and gives back a dull red glow. We have nine samples. The Halcyon is rated for 210 m, the floor is at 220. We stay above it.'},
+ {t:'RV Halcyon, log 2',x:'Day 3. Something follows the sample line. A row of lights, far too long for a fish, always at the edge of the lamp. It makes no sound, but the hull answers with a low hum. Okafor wants to switch off the sonar. I agree.'},
+ {t:'RV Halcyon, log 3',x:'Day 5. The animals down here have no eyes and no fear of us. They gather around the voidstone like moths around a lamp. The red lights on the walls are not plants. We stopped taking samples when our own lights began to go out.'},
+ {t:'Torn page, last entry',x:'The Mk2 suit will not hold below 130 m. The Mk3 needs plating of voidstone. We have the plans but no time. If you read this: take the stone from the trench floor, not from our hull. And do not stay for the lights.'});
+{const pl=(x,y,z)=>{const v=WRK.g.localToWorld(new THREE.Vector3(x,y,z));v.y=Math.max(v.y,sbH(v.x,v.z)+.4);return v};
+ addLoot('note',pl(0,4.7,1),NOTE0,true);addLoot('note',pl(.2,-2.15,-2.5),NOTE0+1,true);addLoot('note',pl(3.6,-1.4,-3.5),NOTE0+2,true);addLoot('note',pl(-.3,-2.1,5.6),NOTE0+3,true);
+ [[-1,-2.2,0,'battery'],[1,-2.2,.6,'battery'],[0,-2.2,-1,'battery'],[1.3,-2.2,3,'cable'],[-1.2,-2.2,3.4,'cable'],[-1.4,-2.2,-4.2,'fuel'],[1.5,-2.1,-5,'scrap'],[-.4,-2.1,2,'scrap']].forEach(a=>addLoot(a[3],pl(a[0],a[1],a[2]),undefined,true))}
+/* voidstone: legendary ore that only exists on the trench floor (own random numbers, so no other world content moves) */
+{const VS={id:'voidstone',n:'Voidstone',r:4,hard:3,col:0x8a1a34,em:1.1,cnt:16};IT.voidstone={n:'Voidstone',s:'Voidstone',d:'Legendary. Black stone with a red glow. Found only on the floor of the abyss trench.',max:30};
+ let seed=0x7A15D;const rn=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const g=mergeC([[rockG,MX(0,.55,0,0,0,0,1.1,.85,1.1),0x201a1e]].concat([0,1,2,3,4,5].map(i=>[new THREE.OctahedronGeometry(.2),MX(Math.cos(i*1.05)*.95,.35+(i%3)*.3,Math.sin(i*1.05)*.95,0,i,Math.sin(i)*.5,.55,1.7,.55),VS.col]))),
+  m=new THREE.InstancedMesh(g,addTex(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.3,flatShading:true,emissive:new THREE.Color(VS.col).multiplyScalar(.5*VS.em)}),'ore',1.4,.9),VS.cnt),M=new THREE.Matrix4();m.frustumCulled=false;let n=0;
+ for(let t=0;t<4000&&n<VS.cnt;t++){const k=Math.floor(rn()*(TRN.length-1)),u=rn(),a=TRN[k],b=TRN[k+1],cx=a[0]+(b[0]-a[0])*u,cz=a[1]+(b[1]-a[1])*u,len=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=(b[1]-a[1])/len,nz=-(b[0]-a[0])/len,w=trW(cx,cz)*.85*(rn()*2-1),x=cx+nx*w,z=cz+nz*w,h=sbH(x,z);
+  if(-h<205||Math.hypot(x-WRK.x,z-WRK.z)<16)continue;const sc=.8+rn()*.7;M.compose(new THREE.Vector3(x,h,z),new THREE.Quaternion().setFromEuler(new THREE.Euler((rn()-.5)*.3,rn()*6.28,(rn()-.5)*.3)),new THREE.Vector3(sc,sc,sc));m.setMatrixAt(n,M);
+  const nd={o:VS,m,k:n,i:OREN.length,x,y:h,z,M:M.clone(),gone:false},gl=glow(VS.col,4.5);gl.position.set(x,h+.8,z);WG.add(gl);nd.gl=gl;OREN.push(nd);n++}
+ m.count=n;m.instanceMatrix.needsUpdate=true;WG.add(m);oreApply()}
+RECIPES.push({id:'suit3',n:'Pressure suit Mk3',s:'Suit 3',ic:'suit3',d:'Plating of voidstone from the trench floor. Safe down to 230 m, the whole trench on foot. Needs voidstone, cobalt, gold and cable.',need:{voidstone:4,cobalt:5,gold:3,cable:4},g:['suit',3],pre:'suit2'});
 
 {const o=document.getElementById('snd0'),t=document.getElementById('snd0t'),f=document.getElementById('snd0f');let st=0;
  const finish=()=>{window.btdHold=false;o.style.opacity=0;setTimeout(()=>o.remove(),700)};
