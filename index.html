@@ -1888,7 +1888,7 @@ const LVM=marker(2.2),LVM2=marker(2.2),SQM=marker(2);
 const MKO=mkM.clone(),MKY=mkM.clone(),MKG=mkM.clone();MKO.color.setHex(0xffa030);MKY.color.setHex(0xffe45a);MKG.color.setHex(0x4dff9a);
 const dmk=r=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(r),MKG);m.renderOrder=45;m.visible=false;S.add(m);return m},BMK=dmk(1.5),SMK=dmk(1.2),FMK={},RSMK={},SCM=[],SCP={x:0,y:0,z:0};
 let pingT=0,pingCd=0;const pingS=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0x7ff0ff,transparent:true,opacity:.45,fog:false,depthWrite:false,wireframe:true}));pingS.visible=false;S.add(pingS);
-function doPing(){if(scr!=='play'||!(gearOf().sonar>=1))return;if(pingCd>0){toast('The sonar is recharging.');return}pingCd=14;pingT=8;snd('ping',null);if(!doPing.lg){doPing.lg=1;setTimeout(()=>toast('Sonar colors: red = sea monsters, orange = creatures, yellow = harmless fish, green diamonds = your boat, sub and friends.'),1500)}
+function doPing(){if(scr!=='play'||!(gearOf().sonar>=1))return;if(typeof TZ==='object'&&TZ.still){toast('The sonar finds nothing here, only a hum.');return}if(pingCd>0){toast('The sonar is recharging.');return}pingCd=14;pingT=8;snd('ping',null);if(!doPing.lg){doPing.lg=1;setTimeout(()=>toast('Sonar colors: red = sea monsters, orange = creatures, yellow = harmless fish, green diamonds = your boat, sub and friends.'),1500)}
  const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z,hy=vr?v3.y:PL.y+1.7;pingS.position.set(hx,hy,hz);pingS.scale.setScalar(1);pingS.visible=true;
  if(MP.role==='guest')mpEv({e:'ping',x:hx,y:hy,z:hz});else if(pingLevi(hx,hy,hz,'host'))toast('The ping echoes back. Something answered.')}
 function critTick(dt){const cr=PL.mode==='creative'&&!CON.threats;
@@ -1899,14 +1899,14 @@ function critTick(dt){const cr=PL.mode==='creative'&&!CON.threats;
  if(MP.role==='guest')sharkVis(dt);else sharkAI(dt);
  JELLY.forEach(j=>{if(!j.g.visible)return;j.cool-=dt;const q=j.g.position;if(j.cool<=0&&Math.hypot(q.x-hx,q.z-hz)<1.3&&(Math.abs(q.y-hy)<1.4||Math.abs(q.y-(PL.y+.9))<1.2)){j.cool=3;hurt(4*diffMul(),'Jellyfish stings were too much.');PL.poison=4;PL.slow=3;toast('A jellyfish stings you!')}});
  if(PL.poison>0){PL.poison-=dt;PL.hp-=2.5*diffMul()*dt;PL.hurtAt=performance.now();PL.hurtBy='The jellyfish venom finished you.'}if(PL.slow>0)PL.slow-=dt;
- pingCd-=dt;if(pingT>0){pingT-=dt;const mkU=(m,p,rng,mat)=>{const d=Math.hypot(p.x-hx,p.y-hy,p.z-hz);m.visible=d<rng;m.position.set(p.x,p.y,p.z);if(mat&&m.material!==mat)m.material=mat};
+ pingCd-=dt;if(typeof TZ==='object'&&TZ.still&&pingT>0)pingT=0;if(pingT>0){pingT-=dt;const mkU=(m,p,rng,mat)=>{const d=Math.hypot(p.x-hx,p.y-hy,p.z-hz);m.visible=d<rng;m.position.set(p.x,p.y,p.z);if(mat&&m.material!==mat)m.material=mat};
   /* red = sea monsters, orange = creatures that can hurt you, yellow = harmless fish, green diamonds = your boat, mini-sub and friends */
   PRED.forEach(p=>mkU(p.mk,p.g.position,80,MKO));JELLY.forEach(j=>mkU(j.mk,j.g.position,60,MKO));mkU(LVM,levi.position,220,mkM);mkU(LVM2,levi2.position,220,mkM);mkU(SQM,sqg.position,160,mkM);
-  SCH.forEach((sc,i)=>{const m=SCM[i]||(SCM[i]=marker(.6));SCP.x=sc.x;SCP.y=sc.y;SCP.z=sc.z;mkU(m,SCP,60,MKY)});
+  SCH.forEach((sc,i)=>{const m=SCM[i]||(SCM[i]=marker(.6));SCP.x=sc.x;SCP.y=sc.y;SCP.z=sc.z;mkU(m,SCP,60,MKY)});TZ.squids.forEach((q,i)=>{const m=TZ.gsm[i]||(TZ.gsm[i]=marker(.5));mkU(m,q.g.position,80,MKY);if(!q.g.visible)m.visible=false});
   mkU(BMK,boat.position,450,MKG);if(SUB.has&&SUB.g&&!SUB.on)mkU(SMK,SUB.p,450,MKG);else SMK.visible=false;
   for(const id in REM){const r=REM[id];if(r.raw&&r.raw.x!==undefined&&r.alive!==false){const m=FMK[id]||(FMK[id]=dmk(1));SCP.x=r.raw.x;SCP.y=r.raw.y+1.2;SCP.z=r.raw.z;mkU(m,SCP,450,MKG)}else if(FMK[id])FMK[id].visible=false}
   for(const id in RSUB){const o=RSUB[id],q=REM[id]&&REM[id].raw;if(o&&o.p&&q&&q.sb&&!q.sb.w){const m=RSMK[id]||(RSMK[id]=dmk(1.2));mkU(m,o.p,450,MKG)}else if(RSMK[id])RSMK[id].visible=false}
-  pingS.scale.addScalar(dt*90);pingS.visible=pingS.scale.x<130;pingS.material.opacity=Math.max(0,.45*(1-pingS.scale.x/130))}else{PRED.forEach(p=>p.mk.visible=false);JELLY.forEach(j=>j.mk.visible=false);LVM.visible=false;LVM2.visible=false;SQM.visible=false;SCM.forEach(m=>m.visible=false);BMK.visible=false;SMK.visible=false;for(const k in FMK)FMK[k].visible=false;for(const k in RSMK)RSMK[k].visible=false;pingS.visible=false}}
+  pingS.scale.addScalar(dt*90);pingS.visible=pingS.scale.x<130;pingS.material.opacity=Math.max(0,.45*(1-pingS.scale.x/130))}else{PRED.forEach(p=>p.mk.visible=false);JELLY.forEach(j=>j.mk.visible=false);LVM.visible=false;LVM2.visible=false;SQM.visible=false;SCM.forEach(m=>m.visible=false);TZ.gsm.forEach(m=>m.visible=false);BMK.visible=false;SMK.visible=false;for(const k in FMK)FMK[k].visible=false;for(const k in RSMK)RSMK[k].visible=false;pingS.visible=false}}
 function ram(L){const Q=L||LV;if(MP.role==='host')mpSend({t:'ram'});setTimeout(()=>npcEat('ram'),1800);(L||LV).cool=BEACON.on?22:45;if(BEACON.on)BEACON.p=Math.max(0,BEACON.p-25);toast('Something rams the boat from below!');snd('boom',null);PL.jolt=1.2;BT.v*=.2;
  if(PL.onBoat){PL.helm=0;const q=bL(PL.x,PL.z),w=bW(q.x>=0?2.4:-2.4,q.z);PL.x=w.x;PL.z=w.z;PL.y=boat.position.y-.3;PL.vy=-.6;PL.noBoard=3}if(Q.deepPoint)Q.deepPoint(Q.wp,(Q.levi||levi).position)}
 
@@ -2481,6 +2481,7 @@ const swim=PL.depth>1.5&&!SUB.on&&!RIDE.on;
   if(A.on){A.t+=dt;const fade=Math.max(0,Math.min(1,A.t/3,(28-A.t)/3)),head=-70+A.t*5;
    A.g.children.forEach((l,i)=>{const al=head-(i<2?0:(i-1)*2.8),pe=i===0?-1.4:i===1?1.4:0;const px=A.cx+A.dx*al-A.dz*pe,pz=A.cz+A.dz*al+A.dx*pe;l.position.set(px,Math.max(A.y+Math.sin(i*.5+T)*1.2,sbH(px,pz)+3),pz);l.material.opacity=fade*(i<2?1:.55)});
    if(A.t>28){A.on=0;A.g.visible=false}}}
+ if(typeof TZ==='object'&&TZ.moth)TZ.tick(dt,o);
  /* thermal vents erupt every so often (rumble, swelling glow, a rain of embers, a wider scalding zone); the ice temple chills you and glitters */
  {const Z=SIGZ,und=PL.depth>.15&&scr==='play';let heat=0,near=1e9;const ea=SIGE.geometry.attributes.position.array;
   VNT.forEach((v,i)=>{const d=Math.hypot(PL.x-v.x,PL.z-v.z),hy=PL.y-v.y;near=Math.min(near,d);
@@ -3162,7 +3163,7 @@ if(SPL.wrap)buildSplit();
 else if(SPL.role){try{R.setPixelRatio(1)}catch(e){}
  if(SPL.role==='host')setTimeout(()=>{MP.hostPending=true;if(!saves[SPL.slot]){saves[SPL.slot]={mode:SPL.mode,created:Date.now(),day:1,time:0,deepest:0,crafted:0,deaths:0};store()}start(SPL.slot)},1500);
  else{setTimeout(()=>{ST.master=0},50);const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:45%;text-align:center;color:#e4f6fb;font:18px sans-serif;z-index:60;pointer-events:none;text-shadow:0 0 6px #000';d.textContent='Player 2: waiting for player 1 to start the game...';document.body.append(d);setInterval(()=>{d.style.display=MP.joined?'none':'block';if(!MP.role&&!LD.on)mpJoin('SPLIT')},2500)}}
-const VERSION='Version 0.84.0, trench wreck Halcyon, four logs, voidstone ore, Mk3 pressure suit';let SIM=170,LCULL=140,FARUW=0,lcT=0;
+const VERSION='Version 0.85.0, trench zones (Silence, Lure Wall, Voidstone Field, Bone Slope) and trench creatures';let SIM=170,LCULL=140,FARUW=0,lcT=0;
 let OC=1200/260;
 function surfV(x,z){const x0=Math.floor(x/OC)*OC,z0=Math.floor(z/OC)*OC,fx=(x-x0)/OC,fz=(z-z0)/OC,a=wh(x0,z0,T),b=wh(x0+OC,z0,T),d=wh(x0,z0+OC,T),e=wh(x0+OC,z0+OC,T);return fx+fz<=1?a+(b-a)*fx+(d-a)*fz:e+(b-e)*(1-fz)+(d-e)*(1-fx)}
 function lootCull(dt){lcT-=dt;if(lcT>0)return;lcT=.4;const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;loot.forEach(l=>{if(l.taken)return;const p=l.m.position;l.m.visible=Math.abs(p.x-hx)<LCULL&&Math.abs(p.z-hz)<LCULL})}
@@ -3551,6 +3552,75 @@ const NOTE0=NOTES.length;NOTES.push(
   const nd={o:VS,m,k:n,i:OREN.length,x,y:h,z,M:M.clone(),gone:false},gl=glow(VS.col,4.5);gl.position.set(x,h+.8,z);WG.add(gl);nd.gl=gl;OREN.push(nd);n++}
  m.count=n;m.instanceMatrix.needsUpdate=true;WG.add(m);oreApply()}
 RECIPES.push({id:'suit3',n:'Pressure suit Mk3',s:'Suit 3',ic:'suit3',d:'Plating of voidstone from the trench floor. Safe down to 230 m, the whole trench on foot. Needs voidstone, cobalt, gold and cable.',need:{voidstone:4,cobalt:5,gold:3,cable:4},g:['suit',3],pre:'suit2'});
+
+/* ---------- Abyss Trench zones and creatures: the Silence, the Lure Wall, the Voidstone Field, the Bone Slope,
+   glass squids (harmless) and lightmoths (they chase your lamp) ---------- */
+const TZ={u:{value:0},still:false,seen:{},fld:{x:TRN[3][0]+8,z:TRN[3][1]-26},bone:null,wl:null,spires:null,squids:[],gsm:[],moth:null,mp:null,mc:0,hit:0,tg:null,lost:0,hint:false};
+{const mb=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(0x51D3C7);
+ const glowMat=(m,k)=>{m.onBeforeCompile=sh=>{sh.uniforms.uTz=TZ.u;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGq=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGq;uniform float uTz;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*'+k+'*(.75+.35*sin(uTz*1.1+vGq.x*.31+vGq.z*.27));').replace('#include <fog_fragment>','#ifdef USE_FOG\nfloat ffg=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth*.12);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,ffg);\n#endif')};return m};
+ const trAt=TZ.trAt=(u,off)=>{const k=Math.min(TRN.length-2,Math.floor(u)),f=u-k,a=TRN[k],b=TRN[k+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),cx=a[0]+dx*f,cz=a[1]+dz*f;return{x:cx+dz/L*off,z:cz-dx/L*off,tx:dx/L,tz:dz/L}};
+ /* 1) Lure Wall: glowing tube worms on the steep trench walls */
+ {const g=mergeC([[new THREE.CylinderGeometry(.045,.08,.9,5),MX(0,.45,0),0xffffff],[new THREE.CylinderGeometry(.03,.045,.6,5),MX(.12,1.05,0,0,0,-.35),0xffffff],[new THREE.SphereGeometry(.13,7,6),MX(.27,1.32,0,0,0,0,1,1.2,1),0xffffff]]),
+   mat=glowMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,emissive:0x000000}),'1.1'),N=700,m=new THREE.InstancedMesh(g,mat,N),M=new THREE.Matrix4(),C=new THREE.Color();let n=0;m.frustumCulled=false;
+  for(let t=0;t<9000&&n<N;t++){const u=mb()*(TRN.length-1),w=trW(trAt(u,0).x,trAt(u,0).z),sg=mb()<.5?-1:1,off=sg*(w+3+mb()*(TRS+6)),p=trAt(u,off),h=sbH(p.x,p.z),sl=Math.abs(sbH(p.x+2,p.z)-sbH(p.x-2,p.z))+Math.abs(sbH(p.x,p.z+2)-sbH(p.x,p.z-2));if(sl<2.4||-h<160)continue;
+   const sc=1+mb()*2;M.compose(new THREE.Vector3(p.x,h-.05,p.z),new THREE.Quaternion().setFromEuler(new THREE.Euler((mb()-.5)*.5,mb()*6.28,(mb()-.5)*.5)),new THREE.Vector3(sc,sc,sc));m.setMatrixAt(n,M);C.setHSL(.0+mb()*.07,.95,.55);m.setColorAt(n,C);n++}
+  m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;WG.add(m);TZ.wl=m}
+ /* 2) Voidstone Field: tall black crystal towers with a red heart, around the south end of the trench */
+ {const g=mergeC([[new THREE.ConeGeometry(.9,7,6),MX(0,3.5,0),0x15111a],[new THREE.OctahedronGeometry(.45),MX(0,2.2,0,0,0,0,.8,3.2,.8),0xcc2040],[new THREE.ConeGeometry(.5,4,5),MX(1,2,.4,.15,0,-.3),0x1c1620]]),
+   mat=glowMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.3,flatShading:true}),'.55'),N=90,m=new THREE.InstancedMesh(g,mat,N),M=new THREE.Matrix4(),C=new THREE.Color(0xffffff);let n=0;m.frustumCulled=false;
+  for(let t=0;t<2000&&n<N;t++){const a=mb()*6.28,r=Math.sqrt(mb())*58,x=TZ.fld.x+Math.cos(a)*r,z=TZ.fld.z+Math.sin(a)*r,h=sbH(x,z);if(trD(x,z)>trW(x,z)+8||-h<205)continue;const sc=.6+mb()*1.4;M.compose(new THREE.Vector3(x,h-.3,z),new THREE.Quaternion().setFromEuler(new THREE.Euler((mb()-.5)*.25,mb()*6.28,(mb()-.5)*.25)),new THREE.Vector3(sc,sc*(.7+mb()*.9),sc));m.setMatrixAt(n,M);m.setColorAt(n,C);n++}
+  m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;WG.add(m);TZ.spires=m}
+ /* 3) Bone Slope: the skeleton of something huge on the east wall */
+ {const p=trAt(1,trW(345,-30)+26),h=sbH(p.x,p.z),g=new THREE.Group(),bone=new THREE.MeshStandardMaterial({color:0xb5ad98,roughness:.85,emissive:0x2a271f});g.position.set(p.x,h+.6,p.z);g.rotation.y=Math.atan2(-p.tx,-p.tz);TZ.bone={x:p.x,z:p.z,y:h};
+  const add=(geo,x,y,z,rx,ry,rz,mat)=>{const q=new THREE.Mesh(geo,mat||bone);q.position.set(x,y,z);q.rotation.set(rx||0,ry||0,rz||0);g.add(q);return q};
+  for(let i=0;i<16;i++)add(new THREE.CylinderGeometry(.42-i*.012,.46-i*.012,.7,8),0,.6,-i*.85+2,Math.PI/2,0,0);
+  for(let i=0;i<11;i++){const R=5.6-Math.abs(i-4)*.28,z=-i*.95-.2;add(new THREE.TorusGeometry(R,.22,6,18,Math.PI),0,.7,z,0,0,0)}
+  const sk=add(new THREE.SphereGeometry(3,12,9),0,1.8,-14.5,0,0,0);sk.scale.set(1,.8,1.5);add(new THREE.BoxGeometry(2.4,.9,3.4),0,.2,-17.6);[-1,1].forEach(sd=>{add(new THREE.SphereGeometry(.7,8,6),sd*1.2,2.3,-16.3,0,0,0,new THREE.MeshBasicMaterial({color:0x050505}));add(new THREE.ConeGeometry(.28,3.4,6),sd*1.0,-.4,-18.6,Math.PI/2.4,0,0)});
+  WG.add(g);TZ.boneG=g;g.updateMatrixWorld(true)}
+ /* 4) glass squids: transparent, softly glowing, harmless; they keep away from your lamp */
+ {const mat=new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.42,roughness:.2,emissive:0x1a3a66,side:THREE.DoubleSide,depthWrite:false}),parts=[[new THREE.SphereGeometry(.5,10,8),MX(0,0,0,0,0,0,1,1.7,1),0xbfe0ff]];
+  for(let i=0;i<7;i++){const a=i*.9;parts.push([new THREE.ConeGeometry(.07,1.5,5),MX(Math.cos(a)*.28,-1.3,Math.sin(a)*.28,0,0,Math.PI,1,1,1),0x9fd0ff])}
+  parts.push([new THREE.ConeGeometry(.35,.9,6),MX(0,.95,0,0,0,0,1.6,1,.5),0xd8ecff]);const geo=mergeC(parts);
+  for(let i=0;i<6;i++){const q=new THREE.Group(),b=new THREE.Mesh(geo,mat),l=glow(0x60b0ff,2.2);q.add(b);q.add(l);q.visible=false;WG.add(q);TZ.squids.push({g:q,b,u:.2+i*.45,sp:.5+mb()*.6,ph:mb()*6,off:(mb()-.5)*20,y:-198-mb()*14,vx:0,vz:0,flee:0})}}
+ /* 5) lightmoths: a swarm of red points that goes for lamps and sub lights */
+ {const n=180,gm=new THREE.BufferGeometry();gm.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3).fill(-9999),3));const pm=new THREE.PointsMaterial({size:.55,map:SIGT,color:0xff4a2a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,opacity:.9}),pts=new THREE.Points(gm,pm);pts.frustumCulled=false;pts.visible=false;WG.add(pts);
+  TZ.moth={pts,n,c:new THREE.Vector3(TZ.fld.x,-205,TZ.fld.z),v:new THREE.Vector3(),phase:mb()*6,hunt:false}}
+}
+TZ.zone=function(x,z,y){const dW=Math.hypot(x-TRWK.x,z-TRWK.z),d=trD(x,z),w=trW(x,z),dF=Math.hypot(x-TZ.fld.x,z-TZ.fld.z),B=TZ.bone,dB=B?Math.hypot(x-B.x,z-B.z):1e9;
+ if(dB<34)return'bone';if(dW<48&&-y>150)return'still';if(dF<62)return'field';if(d>w+1&&d<w+TRS+8&&-y>150)return'wall';return''};
+TZ.names={still:'The Silence',wall:'The Lure Wall',field:'The Voidstone Field',bone:'The Bone Slope'};
+TZ.notes={still:'The sound dies away here. Only the hum is left, and the sonar finds nothing.',wall:'Red lights glimmer on the walls. They are not plants.',field:'Black towers with a red heart. The lightmoths gather here.',bone:'The bones of something far larger than the Leviathan.'};
+TZ.tick=function(dt,o){
+ TZ.u.value=T;const inT=o[5]>.2,pos=new THREE.Vector3(PL.x,PL.y,PL.z);
+ const near=Math.hypot(PL.x-TRN[1][0],PL.z-TRN[1][1])<260||Math.hypot(PL.x-TZ.fld.x,PL.z-TZ.fld.z)<200;
+ [TZ.wl,TZ.spires].forEach(m=>{if(m)m.visible=near});if(TZ.boneG)TZ.boneG.visible=Math.hypot(PL.x-TZ.bone.x,PL.z-TZ.bone.z)<200;
+ const z=inT&&PL.depth>150?TZ.zone(PL.x,PL.z,PL.y):'';TZ.cur=z;
+ if(z&&!TZ.seen[z]){TZ.seen[z]=1;toast(TZ.names[z]+'. '+TZ.notes[z])}
+ /* the Silence: sound fades out, the sonar is blind */
+ TZ.still=z==='still';
+ if(AC&&LPF&&!SIG.sg){try{const g=AC.createGain();LPF.disconnect(AC.destination);LPF.connect(g);g.connect(AC.destination);SIG.sg=g}catch(e){SIG.sg=null;SIG.sgx=1}}
+ if(SIG.sg){const want=TZ.still?.2:1;SIG.sg.gain.value+=(want-SIG.sg.gain.value)*Math.min(1,dt*1.5)}
+ /* glass squids */
+ TZ.squids.forEach((q,i)=>{const on=inT||Math.hypot(PL.x-TRN[2][0],PL.z-TRN[2][1])<180;q.g.visible=on;if(!on)return;q.u+=dt*q.sp/90;if(q.u>2.9)q.u=.1;const c=TZ.trAt(q.u,Math.sin(T*.13+q.ph)*q.off*.6+Math.sin(q.ph)*4),y=q.y+Math.sin(T*.4+q.ph)*3;
+  let px=c.x,pz=c.z,py=y;const dx=px-PL.x,dz=pz-PL.z,dy=py-(PL.y+1.5),dd=Math.hypot(dx,dy,dz);
+  if(dd<15&&(LT.on||(SUB.on&&SUB.lights!==0))){q.flee=Math.min(1,q.flee+dt*2)}else q.flee=Math.max(0,q.flee-dt*.5);
+  if(q.flee>0){px+=dx/dd*q.flee*9;pz+=dz/dd*q.flee*9;py+=dy/dd*q.flee*4}
+  q.vx=px-q.g.position.x;q.vz=pz-q.g.position.z;q.g.position.set(px,py,pz);q.g.rotation.y=Math.atan2(-q.vx,-q.vz)||q.g.rotation.y;const br=1+Math.sin(T*2.2+q.ph)*.08;q.b.scale.set(1/br,br,1/br);q.g.rotation.z=Math.sin(T*.7+q.ph)*.12});
+ /* lightmoths */
+ {const M=TZ.moth,vis=inT||Math.hypot(PL.x-TZ.fld.x,PL.z-TZ.fld.z)<120;M.pts.visible=vis&&!cr2();
+  if(M.pts.visible){let tg=null;const lampOn=LT.on&&gearOf().light>=1&&!SUB.on;
+   if(lampOn)tg={p:pos.clone().add(new THREE.Vector3(0,1.6,0)),pl:true};else if(SUB.on&&SUB.lights!==0&&SUB.en>0)tg={p:SUB.p.clone(),sub:true};
+   if(tg&&tg.p.distanceTo(M.c)>75)tg=null;
+   if(tg){TZ.tg=tg;TZ.lost=0}else if(TZ.tg){TZ.lost+=dt;if(TZ.lost>2.5)TZ.tg=null}
+   let want=new THREE.Vector3();
+   if(TZ.tg){want.copy(TZ.tg.p).sub(M.c);const dist=want.length();want.normalize().multiplyScalar(Math.min(5.5,dist*1.2));M.hunt=true;
+    if(dist<3.2){TZ.hit-=dt;if(TZ.hit<=0){TZ.hit=.5;if(TZ.tg.pl)hurt(1.3,'The lightmoths ate you.');else if(TZ.tg.sub)SUBS.hullHit(1.6)}}
+    if(!TZ.hint&&dist<40){TZ.hint=true;toast('Lightmoths! They go for your light. Switch the lamp off and keep still.')}}
+   else{M.hunt=false;const home=new THREE.Vector3(TZ.fld.x+Math.sin(T*.07+M.phase)*30,-205,TZ.fld.z+Math.cos(T*.05)*30);want.copy(home).sub(M.c);if(want.length()>1)want.normalize().multiplyScalar(2)}
+   M.v.lerp(want,Math.min(1,dt*1.5));M.c.addScaledVector(M.v,dt);
+   const ar=M.pts.geometry.attributes.position.array,r0=M.hunt?.5:1.6;for(let k=0;k<M.n;k++){const a=T*(.9+(k%7)*.12)+k*2.4,r=r0*(.5+(k%5)*.25)+Math.sin(T*1.7+k)*.25,y=Math.sin(T*1.3+k*1.7)*r0*.8;ar[k*3]=M.c.x+Math.cos(a)*r;ar[k*3+1]=M.c.y+y;ar[k*3+2]=M.c.z+Math.sin(a)*r}M.pts.geometry.attributes.position.needsUpdate=true}}
+};
 
 {const o=document.getElementById('snd0'),t=document.getElementById('snd0t'),f=document.getElementById('snd0f');let st=0;
  const finish=()=>{window.btdHold=false;o.style.opacity=0;setTimeout(()=>o.remove(),700)};
