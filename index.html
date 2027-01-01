@@ -314,9 +314,10 @@ function scrDesc(){
  if(scr==='controls')return ctlDesc();
  if(scr==='padctl')return padDesc();
  if(scr==='journal'){const s=saves[PL.cur],od=s.od||{},done=OBJ.filter(o=>od[o.id]),cur=curObj(),nx=OBJ.filter(o=>!od[o.id]).slice(1,3),nf=[];
-  (s.looted||[]).forEach(i=>{if(loot[i]&&loot[i].type==='note')nf.push(loot[i].note)});
+  (s.looted||[]).forEach(i=>{if(loot[i]&&loot[i].type==='note')nf.push(loot[i].note)});(s.noteU||[]).forEach(n=>{if(!nf.includes(n))nf.push(n)});
   return{title:'Journal \u00b7 Day '+(s.day||1)+', '+clockName(),text:cur?cur.h:'You have done everything for now.',rows:done.slice(-2).map(o=>['Done',o.t]).concat(cur?[['Now',cur.t]]:[],nx.map(o=>['Later',o.t])),
-   btns:nf.sort().map(n=>({l:'Note '+(n+1),fn:()=>{PL.note=NOTES[n];scr='note';mod=null;ui()}})).concat([{l:'Close',fn:closeBag}])}}
+   btns:nf.sort((a,b)=>a-b).map(n=>({l:'Note '+(n+1),fn:()=>{PL.note=NOTES[n];scr='note';mod=null;ui()}})).concat([{l:'Photo log',fn:()=>{scr='photos';mod=null;ui()}},{l:'Close',fn:closeBag}])}}
+ if(scr==='photos')return PQ.desc();
  if(scr==='note')return{title:PL.note.t,text:PL.note.x,btns:[{l:'Close',fn:closeBag}]};
  if(scr==='inv'){const v=invOf();if(PL.sel!=null&&!v[PL.sel])PL.sel=null;const sl=PL.sel!=null?v[PL.sel]:null,it=sl&&IT[sl.id];
   return{title:'Backpack',grids:[{label:'Backpack, '+v.filter(Boolean).length+' of '+NBP+' slots used',cols:3,cls:'survival',slots:v.map((x,i)=>({id:x&&x.id,n:x&&x.n,sel:PL.sel===i,fn:()=>{PL.sel=x?i:null;ui()}}))}],
@@ -766,7 +767,7 @@ function die2(msg){const s=saves[PL.cur];s.deaths++;tl('death',msg+' ('+Math.max
 const pause=()=>{if(scr==='play'){document.exitPointerLock&&document.exitPointerLock();go('pause')}},
  resume=()=>{scr='play';ui();if(!vr&&!coarse&&cv.requestPointerLock)cv.requestPointerLock()},
  quit=()=>{saveNow();document.exitPointerLock&&document.exitPointerLock();const wasG=MP.role==='guest';mpStop();if(SPL.role==='host')parent.postMessage('btd-split-exit','*');go(wasG?'main':'saves')};
-addEventListener('keydown',e=>{keys[e.code]=1;if(scr==='cut'&&e.code==='Enter')endCut();if(e.code==='KeyI'||e.code==='Tab'||e.code==='KeyE'){if(scr==='play'){e.preventDefault();openBag()}else if(isBag()){e.preventDefault();closeBag()}}if(e.code==='KeyJ'){if(scr==='play')openJournal();else if(isBag())closeBag()}if(e.code==='KeyM'){if(scr==='play')openMap();else if(scr==='map')closeBag()}if(e.code==='KeyN'&&scr==='play')addMark(PL.x,PL.z);if(e.code==='KeyF'&&scr==='play')toggleHelm();if(e.code==='KeyP'&&scr==='play')doPing();if(e.code==='KeyG'&&scr==='play')deployDecoy();if(e.code==='KeyL'&&scr==='play')toggleLight();if(e.code==='KeyR'&&scr==='play')useFlare();if(e.code==='KeyH'&&scr==='play')useShock();if(e.code==='KeyV'&&scr==='play')toggleFish();if(e.code==='KeyX'&&scr==='play'&&SUB.on)SUBS.fieldFix();if(e.code==='KeyB'&&scr==='play'&&!vr){stSet('view3',ST.view3===1?0:1);toast(ST.view3===1?'Third person view.':'First person view.')}if(e.code==='KeyT'&&scr==='play')tagHere();if(e.key==='Escape'&&isBag())closeBag();if(scr==='play'&&e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=0});
+addEventListener('keydown',e=>{keys[e.code]=1;if(scr==='cut'&&e.code==='Enter')endCut();if(e.code==='KeyI'||e.code==='Tab'||e.code==='KeyE'){if(scr==='play'){e.preventDefault();openBag()}else if(isBag()){e.preventDefault();closeBag()}}if(e.code==='KeyJ'){if(scr==='play')openJournal();else if(isBag())closeBag()}if(e.code==='KeyM'){if(scr==='play')openMap();else if(scr==='map')closeBag()}if(e.code==='KeyN'&&scr==='play')addMark(PL.x,PL.z);if(e.code==='KeyF'&&scr==='play')toggleHelm();if(e.code==='KeyP'&&scr==='play')doPing();if(e.code==='KeyG'&&scr==='play')deployDecoy();if(e.code==='KeyL'&&scr==='play')toggleLight();if(e.code==='KeyK'&&scr==='play')CAMX.shootMain();if(e.code==='KeyR'&&scr==='play')useFlare();if(e.code==='KeyH'&&scr==='play')useShock();if(e.code==='KeyV'&&scr==='play')toggleFish();if(e.code==='KeyX'&&scr==='play'&&SUB.on)SUBS.fieldFix();if(e.code==='KeyB'&&scr==='play'&&!vr){stSet('view3',ST.view3===1?0:1);toast(ST.view3===1?'Third person view.':'First person view.')}if(e.code==='KeyT'&&scr==='play')tagHere();if(e.key==='Escape'&&isBag())closeBag();if(scr==='play'&&e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=0});
 cv.addEventListener('click',()=>{if((scr==='play'||scr==='cut')&&!vr&&!coarse&&cv.requestPointerLock)cv.requestPointerLock()});
 addEventListener('mousemove',e=>{if(RIDE.on&&scr==='play'&&document.pointerLockElement===cv){const ms=msv('msens');RIDE.ly=Math.max(-2.4,Math.min(2.4,RIDE.ly-e.movementX*.0025*ms));RIDE.lp=Math.max(-1.3,Math.min(1.3,RIDE.lp-e.movementY*.0025*ms));return}if(SUB.on&&scr==='play'&&document.pointerLockElement===cv){const k=msv('msens')*msv('msub');SUB.mdx+=e.movementX*k;SUB.mdy+=e.movementY*k;return}if(document.pointerLockElement===cv&&(scr==='play'||scr==='cut')){const ms=msv('msens');PL.yaw-=e.movementX*.0025*ms;PL.pitch=Math.max(-1.5,Math.min(1.5,PL.pitch-e.movementY*.0025*ms))}});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&scr==='play'&&!vr&&!coarse)pause()});
@@ -944,9 +945,17 @@ CAMX.draw=function(view,rt){const P=CAMX.pose(view),c=CAMX.cam;c.fov=P.fov;c.asp
 CAMX.toCanvas=function(rt,cv,cx,im,buf){const w=rt.width,h=rt.height;R.readRenderTargetPixels(rt,0,0,w,h,buf);for(let y=0;y<h;y++)im.data.set(buf.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);cx.putImageData(im,0,0)};
 CAMX.download=function(blob,ext){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='below-the-deep-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},4000)}catch(e){}};
 CAMX.thumb=function(cv){const th=document.createElement('canvas');th.width=Math.round(cv.width*(108/cv.height));th.height=108;th.getContext('2d').drawImage(cv,0,0,th.width,th.height);CAMX.shots.unshift(th);CAMX.shots.length=Math.min(CAMX.shots.length,6)};
+CAMX.shootMain=function(){if(vr||scr!=='play'||CAMX.busy||CIN.on||BC.on)return;CAMX.busy=1;
+ try{const w=1280,h=Math.max(360,Math.round(1280*innerHeight/innerWidth)),rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat}),old=R.getRenderTarget();
+  R.setRenderTarget(rt);R.render(S,cam);R.setRenderTarget(old);PQ.check(cam);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;CAMX.toCanvas(rt,cv,cv.getContext('2d'),cv.getContext('2d').createImageData(w,h),new Uint8Array(w*h*4));rt.dispose();
+  cv.toBlob(b=>{if(b)CAMX.download(b,'png')},'image/png');
+  let f=document.getElementById('pflash');if(!f){f=document.createElement('div');f.id='pflash';f.style.cssText='position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:99980;transition:opacity .35s';document.body.append(f)}f.style.transition='none';f.style.opacity=.85;requestAnimationFrame(()=>{f.style.transition='opacity .45s';f.style.opacity=0});
+  snd('click');toast('Photo taken. It is also downloaded as a picture file.')}catch(e){console.error(e);toast('The photo did not work.')}
+ CAMX.busy=0};
 CAMX.shoot=function(){if(CAMX.busy)return;CAMX.busy=1;CAMX.flash=1;
  try{const port=CAMX.isPort(),w=port?720:1280,h=port?1280:720,rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
-  CAMX.draw(CAMX.view,rt);const cv=document.createElement('canvas');cv.width=w;cv.height=h;CAMX.toCanvas(rt,cv,cv.getContext('2d'),cv.getContext('2d').createImageData(w,h),new Uint8Array(w*h*4));rt.dispose();
+  CAMX.draw(CAMX.view,rt);PQ.check(CAMX.cam);const cv=document.createElement('canvas');cv.width=w;cv.height=h;CAMX.toCanvas(rt,cv,cv.getContext('2d'),cv.getContext('2d').createImageData(w,h),new Uint8Array(w*h*4));rt.dispose();
   CAMX.thumb(cv);cv.toBlob(b=>{if(b)CAMX.download(b,'png')},'image/png');
   CAMX.last=cv;snd('click');toast('Photo taken. It is also downloaded as a picture file.')}catch(e){console.error(e);toast('The photo did not work.')}
  CAMX.busy=0};
@@ -2504,10 +2513,10 @@ const swim=PL.depth>1.5&&!SUB.on&&!RIDE.on;
   if(!W.seen&&dW<45&&PL.depth>150){W.seen=true;toast('The wreck of the research vessel Halcyon. Its logs are still aboard.')}
   W.ck-=dt;if(dW<34&&W.ck<=0){W.ck=9+Math.random()*8;snd('creak')}}
  /* coral shoals: ten fish per school circle a spot above the reef, nine school slots around the player */
- const m=sigFish,cs=40,ci=Math.floor(PL.x/cs),cj=Math.floor(PL.z/cs);let any=false;
+ const m=sigFish,cs=40,ci=Math.floor(PL.x/cs),cj=Math.floor(PL.z/cs);let any=false;SIG.sc=[];SIG.schools=SIG.sc;
  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const i=ci+di,j=cj+dj,sl=((dj+1)*3+di+1)*10,x=(i+.2+.6*SIGH(i,j,1))*cs,z=(j+.2+.6*SIGH(i,j,2))*cs;bioW(x,z,SIG.t);const on=SIG.t[3]>.45&&PL.depth>1.5;
   if(!on){for(let k=0;k<10;k++){SIGO.scale.setScalar(0);SIGO.updateMatrix();m.setMatrixAt(sl+k,SIGO.matrix)}continue}
-  any=true;const y=sbH(x,z)+3+SIGH(i,j,3)*5;SIGC.setHSL([.05,.12,.55,.9,.15,.48][Math.floor(SIGH(i,j,4)*6)],.9,.58);
+  any=true;const y=sbH(x,z)+3+SIGH(i,j,3)*5;if(!SIG.sc)SIG.sc=[];SIG.sc.push(new THREE.Vector3(x,y,z));SIGC.setHSL([.05,.12,.55,.9,.15,.48][Math.floor(SIGH(i,j,4)*6)],.9,.58);
   for(let k=0;k<10;k++){const a=T*(.5+.1*(k%3))+k*.63+SIGH(i,j,5)*6,r=3+((k*7)%5)*.5,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,py=y+Math.sin(T*.6+k)*1.3,b=a+.12;SIGO.position.set(px,py,pz);SIGO.scale.setScalar(.8+(k%4)*.12);SIGO.lookAt(x+Math.cos(b)*r,y+Math.sin(T*.6+k+.1)*1.3,z+Math.sin(b)*r);SIGO.updateMatrix();m.setMatrixAt(sl+k,SIGO.matrix);m.setColorAt(sl+k,SIGC)}}
  m.visible=any||m.userData.was;m.userData.was=any;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
 function dirTick(dt){if(cr2()||scr!=='play')return;LT.flick=DIR.b>0||STY.flk>0;if(PL.depth<22){DIR.q=Math.max(DIR.q,45);DIR.b=0;return}
@@ -3163,7 +3172,7 @@ if(SPL.wrap)buildSplit();
 else if(SPL.role){try{R.setPixelRatio(1)}catch(e){}
  if(SPL.role==='host')setTimeout(()=>{MP.hostPending=true;if(!saves[SPL.slot]){saves[SPL.slot]={mode:SPL.mode,created:Date.now(),day:1,time:0,deepest:0,crafted:0,deaths:0};store()}start(SPL.slot)},1500);
  else{setTimeout(()=>{ST.master=0},50);const d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:45%;text-align:center;color:#e4f6fb;font:18px sans-serif;z-index:60;pointer-events:none;text-shadow:0 0 6px #000';d.textContent='Player 2: waiting for player 1 to start the game...';document.body.append(d);setInterval(()=>{d.style.display=MP.joined?'none':'block';if(!MP.role&&!LD.on)mpJoin('SPLIT')},2500)}}
-const VERSION='Version 0.85.0, trench zones (Silence, Lure Wall, Voidstone Field, Bone Slope) and trench creatures';let SIM=170,LCULL=140,FARUW=0,lcT=0;
+const VERSION='Version 0.86.0, photo log: photo quests with a bestiary';let SIM=170,LCULL=140,FARUW=0,lcT=0;
 let OC=1200/260;
 function surfV(x,z){const x0=Math.floor(x/OC)*OC,z0=Math.floor(z/OC)*OC,fx=(x-x0)/OC,fz=(z-z0)/OC,a=wh(x0,z0,T),b=wh(x0+OC,z0,T),d=wh(x0,z0+OC,T),e=wh(x0+OC,z0+OC,T);return fx+fz<=1?a+(b-a)*fx+(d-a)*fz:e+(b-e)*(1-fz)+(d-e)*(1-fx)}
 function lootCull(dt){lcT-=dt;if(lcT>0)return;lcT=.4;const hx=vr?v3.x:PL.x,hz=vr?v3.z:PL.z;loot.forEach(l=>{if(l.taken)return;const p=l.m.position;l.m.visible=Math.abs(p.x-hx)<LCULL&&Math.abs(p.z-hz)<LCULL})}
@@ -3621,6 +3630,38 @@ TZ.tick=function(dt,o){
    M.v.lerp(want,Math.min(1,dt*1.5));M.c.addScaledVector(M.v,dt);
    const ar=M.pts.geometry.attributes.position.array,r0=M.hunt?.5:1.6;for(let k=0;k<M.n;k++){const a=T*(.9+(k%7)*.12)+k*2.4,r=r0*(.5+(k%5)*.25)+Math.sin(T*1.7+k)*.25,y=Math.sin(T*1.3+k*1.7)*r0*.8;ar[k*3]=M.c.x+Math.cos(a)*r;ar[k*3+1]=M.c.y+y;ar[k*3+2]=M.c.z+Math.sin(a)*r}M.pts.geometry.attributes.position.needsUpdate=true}}
 };
+
+/* ---------- Photo log: photograph creatures and places (camera tablet in VR, key K on a PC); every first photo adds a bestiary entry ---------- */
+const PQ=(()=>{const V3=THREE.Vector3,noteG=(NOTES.push({t:'Okafor, the thing in the lights',x:'We have seen it from the side now. It is a whale, or it was. The lights run along its whole body like lanterns, and it does not eat what comes to them. It herds them. For days it has been steering us toward the voidstone. Do not follow the lights.'}),NOTES.length-1);
+ const T=[
+ {id:'lurker',n:'Kelp lurker',cat:'Creatures',range:26,hint:'It hides in the Kelp Forest. Stay close to the stalks, keep your camera ready.',f:'Green-black, with eyes like two yellow lamps. It waits among the stalks and tangles whatever swims past.',pos:()=>AMB.filter(a=>a.lurk).map(a=>a.g.position)},
+ {id:'rocklurker',n:'Rock lurker',cat:'Creatures',range:26,hint:'Steep walls in the Rocky Canyon.',f:'A rust-brown ambusher that clings to canyon walls. It strikes from the stone when you drift too close.',pos:()=>AMB.filter(a=>a.cany).map(a=>a.g.position)},
+ {id:'graveangler',n:'Grave angler',cat:'Creatures',range:26,hint:'Among the bones in the Bone Graveyard.',f:'A pale anglerfish the colour of old bone. Its lure is a candle in a dead place.',pos:()=>AMB.filter(a=>a.bone).map(a=>a.g.position)},
+ {id:'jelly',n:'Jellyfish',cat:'Creatures',range:22,hint:'Drifting in the shallows. Keep out of reach.',f:'Stinging bells that ride the current. Beautiful from a distance.',pos:()=>JELLY.filter(j=>j.g.visible).map(j=>j.g.position)},
+ {id:'shoal',n:'Reef shoal',cat:'Creatures',range:32,hint:'Colourful fish circling above the Coral Gardens.',f:'Reef fish move as one. They are the only creatures down here with nothing to hide.',pos:()=>SIG.schools||[]},
+ {id:'squid',n:'Glass squid',cat:'Creatures',range:26,hint:'Drifting in the Abyss Trench. It avoids your lamp.',f:'Transparent and quiet. It glows from inside and slips away from light.',pos:()=>TZ.squids.filter(q=>q.g.visible).map(q=>q.g.position)},
+ {id:'moths',n:'Lightmoths',cat:'Creatures',range:32,hint:'Near the Voidstone Field. Keep your distance.',f:'Thousands of tiny, eyeless things that follow every lamp. Switch yours off and they forget you.',pos:()=>TZ.moth&&TZ.moth.pts.visible?[TZ.moth.c]:[]},
+ {id:'giant',n:'The giant in the dark',cat:'Monsters',range:95,hint:'In the Abyss Trench. Now and then a row of lights passes.',f:'Two warm eyes, a long line of cold lights. It never attacks. It only passes. Nobody has seen the rest of it.',unlock:noteG,pos:()=>SIGA.on?[SIGA.g.children[0].position,SIGA.g.children[6].position,SIGA.g.children[11].position]:[]},
+ {id:'leviathan',n:'Leviathan',cat:'Monsters',range:150,hint:'Dangerous. A photo from far away is the only safe one.',f:'It patrols the open water. Everything else goes quiet when it passes.',pos:()=>[levi,levi2].filter(m=>m.visible).map(m=>m.position)},
+ {id:'giantsquid',n:'Giant squid',cat:'Monsters',range:130,hint:'Somewhere in the deep. Keep your distance.',f:'Arms long enough to wrap a boat. It is slow, and it is not shy.',pos:()=>sqg.visible?[sqg.position]:[]},
+ {id:'eruption',n:'Vent eruption',cat:'Places',range:75,hint:'At the thermal vents, when the ground rumbles. Stay out of the hot zone.',f:'Every half minute the vents throw embers into the water. Beautiful, and deadly in reach.',pos:()=>VNT.filter(v=>v.ph===2).map(v=>new V3(v.x,v.y+4,v.z))},
+ {id:'glowshroom',n:'Glowing mushrooms',cat:'Places',range:18,hint:'In the Glowing Caverns.',f:'They chime when you pass them. Nobody knows why they sing.',pos:cp=>{const m=FORM.dbg.cMu,el=m.instanceMatrix.array,r=[];for(let i=0;i<m.count&&r.length<12;i++){const x=el[i*16+12],y=el[i*16+13],z=el[i*16+14];if(Math.abs(x-cp.x)<20&&Math.abs(z-cp.z)<20&&Math.abs(y-cp.y)<20)r.push(new V3(x,y+.6,z))}return r}},
+ {id:'voidstone',n:'Voidstone',cat:'Places',range:24,hint:'The red glow on the floor of the trench.',f:'Black stone with a red heart. It swallows lamp light and gives back a dull glow.',pos:()=>OREN.filter(n=>n.o.id==='voidstone'&&!n.gone).map(n=>new V3(n.x,n.y+.8,n.z))},
+ {id:'wreck',n:'Wreck of the Halcyon',cat:'Places',range:65,hint:'On the floor of the Abyss Trench.',f:'A research vessel that came for the voidstone. Its logs are still aboard.',pos:()=>[WRK.g.position]},
+ {id:'bone',n:'Bone Slope',cat:'Places',range:65,hint:'On the east wall of the trench.',f:'The skeleton of something much larger than the Leviathan.',pos:()=>TZ.bone?[new V3(TZ.bone.x,TZ.bone.y+2,TZ.bone.z-9)]:[]},
+ {id:'temple',n:'Ice temple',cat:'Places',range:85,hint:'Far to the west, in the freezing water.',f:'A temple of ice, older than anything else down here.',pos:()=>[new V3(TEMPLE.x,TEMPLE.y+4,TEMPLE.z)]},
+ {id:'subjump',n:'Sub in the air',cat:'Places',range:45,hint:'Photograph your mini-sub in mid-jump, using the 2nd or 3rd person view.',f:'Proof that a mini-sub can fly, if only for a moment.',pos:()=>SUB.air&&SUB.g?[SUB.g.position]:[]}];
+ const done=()=>{const s=saves[PL.cur];return s.photos=s.photos||{}};
+ const blocked=(a,b)=>{for(let i=1;i<10;i++){const k=i/10,x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k,z=a.z+(b.z-a.z)*k;if(sbH(x,z)>y+.3)return true}return false};
+ return{T,done,blocked,noteG,
+  /* look at what is in front of the lens right after a photo was drawn */
+  check(camera){const cp=camera.getWorldPosition(new V3),d=done(),out=[];camera.updateMatrixWorld(true);camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+   T.forEach(t=>{if(d[t.id])return;let hit=false;(t.pos(cp)||[]).forEach(p=>{if(hit)return;const dist=p.distanceTo(cp);if(dist>t.range||dist<.4)return;const v=p.clone().project(camera);if(v.z>1||v.z<-1||Math.abs(v.x)>.85||Math.abs(v.y)>.85)return;if(blocked(cp,p))return;hit=true});if(hit){d[t.id]=1;out.push(t)}});
+   if(out.length){store();const n=Object.keys(d).length;out.forEach((t,i)=>setTimeout(()=>{toast('Photo log: '+t.n+' ('+n+'/'+T.length+'). '+t.f)},i*2600));
+    out.forEach(t=>{if(t.unlock!==undefined){const s=saves[PL.cur];s.noteU=s.noteU||[];if(!s.noteU.includes(t.unlock)){s.noteU.push(t.unlock);store();setTimeout(()=>toast('A new page appears in your journal.'),out.length*2600)}}})}
+   return out},
+  desc(){const d=done(),n=T.filter(t=>d[t.id]).length;return{title:'Photo log \u00b7 '+n+' of '+T.length,text:'Photograph creatures and places with the camera tablet (VR) or with key K. A subject has to be in the picture, in range and in view. Every first photo adds a bestiary entry.',
+   rows:['Creatures','Monsters','Places'].flatMap(c=>T.filter(t=>t.cat===c).map(t=>[d[t.id]?'Done':'To do',d[t.id]?t.n+': '+t.f:t.n+'. '+t.hint])),btns:[{l:'Back',fn:()=>{scr='journal';mod=null;ui()}}]}}}})();
 
 {const o=document.getElementById('snd0'),t=document.getElementById('snd0t'),f=document.getElementById('snd0f');let st=0;
  const finish=()=>{window.btdHold=false;o.style.opacity=0;setTimeout(()=>o.remove(),700)};
